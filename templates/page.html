@@ -226,8 +226,8 @@
       matches, ask. The report keeps its place in the page and the list. Update the eyebrow's date to the new check date and add "Rechecked <date>" to
       it. Update prices, stock, time checked, price history and buy-now-or-wait in Where to buy,
       the hero and pick-card figures that mirror them, and the prices in Left out.
-      Prices use the current Where to buy rules, so add rows for any general store the old report
-      didn't check (price, Not carried or Couldn't read).
+      Prices use the current Where to buy rules, so add rows for any general store or Costco.ca the
+      old report didn't check (price, Not carried or Couldn't read).
       Change the top pick and Buy button only if the best place to buy changed. Owner ratings and
       owners' complaints stay as of the report date; a recheck refreshes prices and history only.
       Republish to the artifact URL.
@@ -285,8 +285,9 @@
       its recent low-star reviews before writing its row, even for a model already out for
       missing a need or not being sold in Canada; failing a need never skips the reading. Stars
       and count alone never keep or reject a model. Reach sorted or filtered review pages by URL,
-      never by clicking filters. Where reviews sit behind sign-in, use what the product page
-      shows and say so in the owner-bar chip. If no review text can be read on the store page:
+      or by clicking the store's own review tab, star filters, sort and page buttons; never type,
+      sign in or click anything else beyond cookies and pop-ups. Where reviews sit behind
+      sign-in, use what the product page shows and say so in the owner-bar chip. If no review text can be read on the store page:
       the product page's critical reviews, then another Canadian store's reviews, then Reddit.
       The Owners line is never "not read": "Owners: couldn't read reviews", linked to the page
       tried, only after this whole order fails, and the model is then decided on tester
@@ -362,8 +363,10 @@
     <!--
       Where to buy: one .card per shortlist pick, in shortlist order.
       General stores = Amazon.ca, Walmart.ca, Best Buy, Canadian Tire: always all four, a row each,
-      for every pick. "Starting points, not limits" covers specialty stores, review sites and
-      trackers only.
+      for every pick. Costco.ca is checked for every pick too and gets its row after them (price,
+      Not carried or Couldn't read); a price it shows only to signed-in members is Couldn't read,
+      "Members only" where the source goes. "Starting points, not limits" covers specialty
+      stores, review sites and trackers only.
       Per store row: store link, seller (store or named marketplace seller), price CAD, stock
       (.dot in stock, .dot.low few left, .dot.unk unknown), time checked (time only).
       Only the exact model, new, with what's included. Links are plain <a href> store links, no
@@ -390,7 +393,7 @@
       Nearest tested model with no Canadian store: its card shows the price found in its own
       currency with the currency marked (e.g. US$0, never a plain $ amount), with
       <span class="tag">Not verified</span>, linked to its source, and "Not sold in Canada" where
-      the seller goes, plus the four general-store "Not carried" rows. This is the only price
+      the seller goes, plus the four general-store and the Costco.ca "Not carried" rows. This is the only price
       shown without a verified store row; never a Buy
       button for it.
     -->
