@@ -284,12 +284,24 @@
       Owner reviews, for every model considered (shortlist and Left out, kept or rejected): read
       its recent low-star reviews before writing its row, even for a model already out for
       missing a need or not being sold in Canada; failing a need never skips the reading. Stars
-      and count alone never keep or reject a model. Reach sorted or filtered review pages by URL,
-      or by clicking the store's own review tab, star filters, sort and page buttons; never type,
-      sign in or click anything else beyond cookies and pop-ups, in Chrome or Lupa. Read each
-      review page through the fallback order under Where to buy. Where reviews sit behind
-      sign-in, use what the product page shows and say so in the owner-bar chip. If no review text can be read on the store page:
-      the product page's critical reviews, then another Canadian store's reviews, then Reddit.
+      and count alone never keep or reject a model. Count only reviews of the exact model; skip
+      review text about another model.
+      Always read both, each page through the fallback order under Where to buy:
+        1. The store pages. Reach sorted or filtered review pages by URL, or by clicking the
+           store's own review tab, star filters, sort and page buttons. Where a store shows its
+           full reviews only to signed-in users (e.g. Amazon), read the reviews on the product
+           page, the star breakdown and the review summary, and say so in the owner-bar chip.
+        2. Google Shopping, low-star reviews only:
+           https://www.google.com/search?udm=28&gl=ca&q=<model>, then the model's product panel,
+           its reviews and their filters and pages. Ignore sponsored results and other models.
+           Only for models already being considered, never to find, add or pick one. A review
+           counts once, even when a store page shows it too. Google's pooled stars and count
+           never stand as the owner rating. No low-star reviews there counts neither for nor
+           against the model.
+      If neither gives review text: another Canadian store's reviews, then Reddit.
+      In Chrome or Lupa, never type, sign in or click anything else beyond cookies and pop-ups.
+      An Owners line resting on a Google Shopping review links the product panel's URL if it
+      reopens, else the results URL, with the store the review came from as the .src label.
       The Owners line is never "not read": "Owners: couldn't read reviews", linked to the page
       tried, only after this whole order fails, and the model is then decided on tester
       evidence only.
@@ -298,8 +310,8 @@
     <!--
       What you asked for: one chip per need as stated; .as chips for anything assumed; a dated chip
       for each change asked for later. Always one .as chip for the owner-rating bar used (e.g.
-      "Owner bar: 0.0★+, 0+ ratings"), adding a short note when low-star reviews couldn't be read
-      (e.g. "· low-star reviews behind sign-in").
+      "Owner bar: 0.0★+, 0+ ratings"), adding a short note when a store shows its full
+      reviews only to signed-in users (e.g. "· Amazon.ca low-star reviews limited to those shown").
     -->
     <section class="part">
       <div class="eyebrow">You asked for</div>
@@ -320,7 +332,8 @@
       without one); .why = one short phrase on why it fits you; one "Specs: <source>" link per
       spec grid; then the owner rating line (.owners); then what testers praise (.plus) and
       criticise (.minus), each with its .src link; then owners' most repeated complaint, one
-      .minus line starting "Owners:" with its .src link to the review page read (or Reddit):
+      .minus line starting "Owners:" with its .src link to the review page read (a store,
+      Google Shopping or Reddit):
       "Owners: <most repeated complaint>", "Owners: no repeated complaint" or "Owners: couldn't
       read reviews" (see Owner reviews above); the "Not for" line (.not) is the only one without a
       source.
@@ -436,7 +449,8 @@
       </ul>
     </section>
 
-    <!-- Sources: every review, store and tracker page used, linked, grouped as Reviews, Stores, Price history. -->
+    <!-- Sources: every review, store and tracker page used, linked, grouped as Reviews, Stores, Price history.
+         Google Shopping pages used go under Reviews. -->
     <section class="part">
       <div class="eyebrow">Sources</div>
       <div class="sources">
