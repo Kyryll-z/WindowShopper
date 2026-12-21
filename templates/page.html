@@ -286,7 +286,8 @@
       missing a need or not being sold in Canada; failing a need never skips the reading. Stars
       and count alone never keep or reject a model. Reach sorted or filtered review pages by URL,
       or by clicking the store's own review tab, star filters, sort and page buttons; never type,
-      sign in or click anything else beyond cookies and pop-ups. Where reviews sit behind
+      sign in or click anything else beyond cookies and pop-ups, in Chrome or Lupa. Read each
+      review page through the fallback order under Where to buy. Where reviews sit behind
       sign-in, use what the product page shows and say so in the owner-bar chip. If no review text can be read on the store page:
       the product page's critical reviews, then another Canadian store's reviews, then Reddit.
       The Owners line is never "not read": "Owners: couldn't read reviews", linked to the page
@@ -371,11 +372,12 @@
       (.dot in stock, .dot.low few left, .dot.unk unknown), time checked (time only).
       Only the exact model, new, with what's included. Links are plain <a href> store links, no
       affiliate or tracking parameters, with target="_blank" rel="noopener noreferrer".
-      Every price is either verified (read on the store page in Chrome or with WebFetch) or
+      Every price is either verified (read on the store page in Chrome, Lupa or WebFetch) or
       carries <span class="tag">Not verified</span> after the store name, links to where it came
-      from, and says "from search" where the seller goes. Fallback order when Chrome can't read a
-      store: wait for results to show and retry; open the product URL directly if a result won't
-      open; then WebFetch the store page; then search results.
+      from, and says "from search" where the seller goes. In Chrome, wait for results to show and
+      retry; open the product URL directly if a result won't open. Fallback order, on any site
+      (prices, price history, reviews), when Chrome isn't reachable, the site blocks it or the
+      page still won't load: the same page in Lupa; then WebFetch; then search results.
       Store that doesn't carry the model: a li.none row, store linked to the store search page
       checked, "Not carried" where the price goes, no stock dot, the time.
       Store that carries it but stays unreadable after the whole fallback order: a li.none row,
