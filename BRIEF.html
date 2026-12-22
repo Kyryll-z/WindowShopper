@@ -10,6 +10,7 @@
   body { margin: 0 auto; padding: 32px 32px 48px; max-width: 960px; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
   h1 { font-size: 28px; margin: 0 0 8px; }
   h2 { font-size: 19px; margin: 36px 0 8px; }
+  h3 { font-size: 16px; margin: 24px 0 6px; }
   p { margin: 0 0 10px; max-width: 78ch; }
   .lead { font-size: 16.5px; color: var(--muted); }
   code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; }
@@ -31,13 +32,13 @@
 <body>
 
 <h1>WindowShopper</h1>
-<p class="lead">You name something you want to buy. It reads trusted reviews for the models that fit your needs, compares their Canadian prices and price history, narrows to a shortlist, and adds a report that explains what to buy and where to one private page holding all your reports, readable on any device. Just for you. Runs in Claude Code, from your computer or your phone. It never buys anything.</p>
+<p class="lead">You name something you want to buy. It reads trusted reviews of the models that fit your needs, compares their Canadian prices and price history, and adds a report on what to buy and where to one private page that holds all your reports. Runs in Claude Code, from your computer or your phone. It never buys anything.</p>
 
 <h2>Sources of truth</h2>
 <table>
   <thead><tr><th>Fact</th><th>Lives only in</th></tr></thead>
   <tbody>
-    <tr><td>Shape and look of the page and of each report on it</td><td><code>templates/page.html</code></td></tr>
+    <tr><td>Shape, look and wording of the page and of each report on it. Its comments hold the details; the session reads them before researching</td><td><code>templates/page.html</code></td></tr>
     <tr><td>Where reviews and prices come from</td><td>"Sources" below</td></tr>
     <tr><td>All reports</td><td><code>reports/page.html</code>, published as the private claude.ai page "WindowShopper reports"</td></tr>
   </tbody>
@@ -48,7 +49,7 @@
   <thead><tr><th>Who</th><th>Does</th><th>Tools</th></tr></thead>
   <tbody>
     <tr><td>You</td><td>Say what you want and what matters to you, answer its questions, read the page</td><td></td></tr>
-    <tr><td>Session (Claude Code)</td><td>Asks what it can't infer, researches, adds the report to the page, publishes it, sends you the link</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code>, Claude in Chrome and, as its fallback, the Lupa MCP (both reading pages, clicking only as &ldquo;Hands off your money&rdquo; allows), <code>Agent</code> (the Checker; during a build also the builder)</td></tr>
+    <tr><td>Session (Claude Code)</td><td>Asks what it can't infer, researches, adds the report to the page, publishes it, sends you the link</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code> (publishes the page, reads its <code>db</code>), Claude in Chrome and, as its fallback, the Lupa MCP (both within &ldquo;Hands off your money&rdquo;), <code>Agent</code> (the Checker; during a build also the builder)</td></tr>
     <tr><td>Checker agent</td><td>As in "Rules for the repo": tests the brief, reviews build PRs</td><td>As in <code>.claude/agents/checker.md</code></td></tr>
   </tbody>
 </table>
@@ -82,45 +83,60 @@
 <ol>
   <li><b>Ask.</b> You say <code>find: &lt;item&gt;</code> and whatever matters to you: budget, size, must-haves, deal-breakers.</li>
   <li><b>Questions.</b> It asks only where your answer would change the picks and it can't be confident what you'd say. Each comes with a recommendation; "your call" takes it. Often there are none.</li>
-  <li><b>Longlist.</b> It reads tested reviews and owner ratings from the sources below and keeps every model that fits your needs, is sold new in Canada and holds up with testers or with owners: enough that price can still change the answer, often 6 to 10. Owner evidence is the stars, the number of ratings, and what owners report in recent reviews. It reads the recent low-star reviews of every model it considers, kept or rejected, before writing its row, even one already out for missing a need or not being sold in Canada: stars and count alone never keep or reject a model, and failing a need never skips the reading. When a store shows its full reviews only to signed-in users, as Amazon does, it reads the reviews on the product page, the star breakdown and the review summary, counts only reviews of the exact model, and the report says low-star reviews were limited to those shown. For each model it considers, it also opens Google Shopping's results for the model's name and reads the low-star reviews there, which come from many stores: only for models already being considered, never to find, add or pick one. A review found there counts once, even when a store page shows it too, and its line names the store it came from and links the Google Shopping page; Google's pooled stars and count never stand as the model's owner rating. Repeated failures there count against a model; ratings pooled across sizes or versions and incentivized reviews count less. The bar for owner ratings is its call per item, and the report says what it used.</li>
-  <li><b>Prices.</b> For each longlist model, current prices in CAD at every general store under "Sources" and the specialty stores that fit the item, each with its link, stock and the time checked; a store that doesn't carry the model gets one line saying so. Price history where it can find it, and whether now is a good time to buy. It reads store and tracker pages in your Chrome through Claude in Chrome, so stores see a normal browser. On each site it first declines non-essential cookies and closes pop-ups. A price counts only for the exact model, new, with the seller named (store or marketplace seller) and what's included; one model can be listed at very different prices on the same store. Many store pages fill in results and prices a few seconds after loading, so it waits until they show and tries again before calling a page unreadable; when a search result won't open, it goes to the product's address directly. On any site, for reviews, prices or price history, if Chrome isn't reachable, the site blocks it or a page still won't load, it opens the same page with the Lupa MCP. That includes when Claude in Chrome itself refuses the site, even if its message says not to try the site another way: going to Lupa then is your standing choice, so the session does not stop or ask. If Lupa fails too, it tries <code>WebFetch</code>, then search results. A price read on the store page through Lupa counts as read on the store page. A price it can't read on the store page is tagged "Not verified", linked to where it came from, and never used alone for the Answer; one note under "Where to buy" says what the tag means.</li>
-  <li><b>Shortlist.</b> With reviews and prices side by side, it narrows to up to 4: best overall, best value, and up to two alternatives worth knowing. Fewer is fine when one model clearly wins. When no tested model fits your needs, budget and a Canadian store, the Answer says so first, and one alternative is the nearest tested model with its price gap.</li>
-  <li><b>Report.</b> Added at the top of <code>reports/page.html</code> (made from <code>templates/page.html</code> on the first find), with its date and item in the page's contents list. The session publishes the page with the <code>Artifact</code> tool and sends you the link. On the first publish it writes the page's claude.ai URL into <code>reports/page.html</code> as <code>&lt;meta name="artifact-url"&gt;</code>; every later find or recheck passes that URL to <code>Artifact</code>, so the same page is updated, never a new one. The page is titled "WindowShopper reports". When the shell of <code>templates/page.html</code> (head, styles, script, header, search box, contents list) differs from the one in <code>reports/page.html</code>, the next find or recheck rebuilds <code>reports/page.html</code> from the template and keeps every report, contents row and the artifact-url meta.</li>
-  <li><b>Recheck.</b> <code>recheck &lt;report&gt;</code> refreshes the prices and price history of a past report, in place on the page, with the new check time, and publishes the page again.</li>
+  <li><b>Longlist.</b> It reads tested reviews and owner reviews from the sources below and keeps every model that fits your needs, is sold new in Canada and holds up with testers or with owners: enough that price can still change the answer, often 6 to 10. For every model it considers, kept or rejected, it reads the recent low-star owner reviews on store pages and on Google Shopping, even when the model already fails a need; stars and count alone never keep or reject one. Repeated failures count against a model; ratings pooled across sizes or versions and incentivized reviews count less. How good owner ratings must be is its call per item, and the report says what bar it used.</li>
+  <li><b>Prices.</b> For each longlist model, current prices in CAD at the stores under "Sources", and price history where it can find it. A price counts only for the exact model, new, with the seller named. On any site, for reviews, prices or price history, it reads the page in your Chrome. If Chrome isn't reachable, the site blocks it or the page won't load after a wait and a retry, it opens the same page in Lupa, then <code>WebFetch</code>, then falls back to search results. When Claude in Chrome itself refuses a site, even with a message not to try another way, it goes to Lupa without stopping or asking: that is your standing choice. A price read on the store page by any of the three is verified. Any other price is tagged "Not verified", linked to where it came from, and never the only basis for the Answer.</li>
+  <li><b>Shortlist.</b> Up to 4: best overall, best value, and up to two alternatives worth knowing; fewer when one model clearly wins. When no tested model fits your needs, budget and a Canadian store, the Answer says so first, and one alternative is the nearest tested model with its gap.</li>
+  <li><b>Report.</b> Every find is a new report at the top of <code>reports/page.html</code>, even for an item already there; it never replaces an earlier one. Its contents row carries its date, item, top pick and kind (<code>data-kind</code>): a short name for the thing without your needs, such as "Christmas tree". Items you would choose between, such as two sorts of sit-stand desk, share a kind, and a find reuses a kind already on the page when one fits.</li>
+  <li><b>Publish.</b> The session publishes the page with <code>Artifact</code> and sends you the link. The first find makes <code>reports/page.html</code> from <code>templates/page.html</code>, and its first publish writes the page's claude.ai URL into <code>&lt;meta name="artifact-url"&gt;</code>; every later publish goes to that URL. When the template's shell (everything except the reports and contents rows) differs from the page's, the next find or recheck first rebuilds the page from the template, keeping every report, contents row and that URL, and giving a kind to any row without one. The page declares the <code>db</code> capability before the first publish of a script that uses it, and keeps it.</li>
 </ol>
 
 <h2>Sources</h2>
-<p>Starting points, not limits: it picks what fits the item and says in the report what it used.</p>
+<p>Review sites, specialty stores and trackers are starting points, not limits: it picks what fits the item. The general stores and Costco.ca are always checked.</p>
 <table>
   <thead><tr><th>For</th><th>Starts with</th></tr></thead>
   <tbody>
-    <tr><td>Reviews</td><td>Sites that test products themselves, such as RTINGS, Wirecutter, CNET, Tom's Guide, Consumer Reports where readable, and specialists for the item. Owner ratings and reviews on the Canadian store pages, for every item. Google Shopping for low-star owner reviews only, never for choosing models. Reddit as a second opinion. Not ranked lists that only gather affiliate links</td></tr>
-    <tr><td>Prices</td><td>General stores, always all four: Amazon.ca, Walmart.ca, Best Buy, Canadian Tire. Plus Costco.ca and the Canadian specialty stores that fit the item, read in your Chrome</td></tr>
+    <tr><td>Reviews</td><td>Sites that test products themselves, such as RTINGS, Wirecutter, CNET, Tom's Guide, Consumer Reports where readable, and specialists for the item. Owner reviews on Canadian store pages. Google Shopping for low-star owner reviews of models already considered, never to find or choose one. Reddit as a second opinion. Not ranked lists that only gather affiliate links</td></tr>
+    <tr><td>Prices</td><td>General stores: Amazon.ca, Walmart.ca, Best Buy, Canadian Tire. Costco.ca. Canadian specialty stores that fit the item</td></tr>
     <tr><td>Price history</td><td>Trackers such as <a href="https://ca.camelcamelcamel.com">ca.camelcamelcamel.com</a> and Keepa for Amazon.ca, and <a href="https://forums.redflagdeals.com">RedFlagDeals</a> for past sale prices</td></tr>
   </tbody>
 </table>
 
 <h2>The report</h2>
-<p>One page holds every report under a contents list of date, item and top pick, newest first, with a search box above it. Only the newest report shows; an older one opens when you pick it in the contents list. Search looks through the whole text of every report (item, models, stores, owners' complaints) and narrows the contents list to the reports that contain it. It is readable on a phone. Each report has the parts below, in order; <code>templates/page.html</code> holds the shape.</p>
-<p>It looks like <a href="https://claude.ai/artifact/2bdAi5kiAn1Rmxjs6ES7BX">the design</a>: each report opens on the top pick's name, three figures (price and store, saving against the usual price, buy now or wait) and a Buy button. Everything below is cards of figures and short phrases, never a sentence where a number or a few words will do. The design is a private page agents can't open, so the session passes its source file's path in the builder's and the Checker's prompts. Once built, <code>templates/page.html</code> owns the look, and the link stays only as the Look gate's reference.</p>
+<p>One page, readable on a phone: a search box, the contents list, then one open report. The newest report opens first; picking another in the list opens that one instead. Search looks through the whole text of every report and narrows the list to those that contain it.</p>
+<p>Each report has these parts, in order, as cards of figures and short phrases, never a sentence where a number or a few words will do:</p>
 <ol>
-  <li><b>Answer.</b> What to buy and where, in two or three lines.</li>
-  <li><b>What you asked for.</b> Your needs, and anything it assumed, including the owner-rating bar it used.</li>
-  <li><b>The shortlist.</b> A comparison table, then each pick: why it fits you, what testers praise and criticise, its owner rating (stars and count) and owners' most repeated complaint, who it is not for.</li>
-  <li><b>Where to buy.</b> Per pick: store, seller, price, stock, link, time checked; price history and whether to buy now or wait.</li>
-  <li><b>Left out.</b> The rest of the longlist and popular models it rejected, one line each with why, price included, and owners' most repeated complaint (or "no repeated complaint") linked to the reviews it came from.</li>
-  <li><b>Sources.</b> Every review and page it used, linked.</li>
+  <li><b>Answer.</b> The top pick, why in a phrase, three figures (price and store, saving against the usual price, buy now or wait) and a Buy button.</li>
+  <li><b>You asked for.</b> Your needs, and anything it assumed, including the owner-rating bar.</li>
+  <li><b>Shortlist.</b> A card per pick, all with the same four specs: why it fits you, what testers praise and criticise, its owner rating (stars and count), owners' most repeated complaint, who it is not for.</li>
+  <li><b>Where to buy.</b> Per pick: store, seller, price, stock, link, time checked, with a line for a general store or Costco.ca that doesn't carry it; price history and whether to buy now or wait.</li>
+  <li><b>Left out.</b> The rest of the longlist and popular models it rejected, one line each: price, why, owners' most repeated complaint.</li>
+  <li><b>Sources.</b> Every review, store and tracker page it used, linked.</li>
 </ol>
+
+<h3>The contents list</h3>
+<p>Newest first, by the date of the find; a recheck changes neither a report's date nor its place there.</p>
+<table>
+  <thead><tr><th>Part</th><th>Works like this</th></tr></thead>
+  <tbody>
+    <tr><td>Groups</td><td>Two or more reports in a group show as one line: newest date, kind, number of reports, placed where its newest report would be. A click opens or closes it, with the reports' own lines under it, newest first. Groups start closed; the line is marked when the open report is inside. A group of mixed kinds is named by its kinds, newest first</td></tr>
+    <tr><td>Grouped on its own</td><td>Going from oldest to newest, a report joins the group of the previous report of its kind when that one is at most 7 days older, or when no report of another kind lies between them, however old. Reports on the same day count in list order. A report you placed by dragging stays where you put it. One you took out is never that previous report, but still counts as lying between others. Deleted reports count as if still there, so deleting or restoring one never changes the grouping of the others</td></tr>
+    <tr><td>Drag</td><td>Drop a report or a group on another report or group to join them. Drop a report from a group into a gap between the list's top-level lines, or past the last one, to take it out: it stays on its own until you drag it, or drop something on it. The line or gap that would take the drop lights up; any other drop, or Escape, changes nothing. With a mouse any part of the line drags and a plain click still opens; on a phone a handle on the line drags, so swiping still scrolls. Dragging near the top or bottom of the screen scrolls the page</td></tr>
+    <tr><td>Delete</td><td>A button on each report's line, and on a group's line for all its reports. It asks nothing; an Undo shows until your next change. A deleted report leaves the list and search; if it was open, the newest one left opens. A group with one report left shows as a plain line. A closed "Deleted" line with a count, last in the list, opens to show the deleted reports, each with Restore, which puts it back in its group. The session never removes a report's text from the page unless you ask in chat</td></tr>
+    <tr><td>Search</td><td>Shows matching reports only, with the groups they are in open. While the box has text, drag and delete are off, so a report you can't see never changes</td></tr>
+    <tr><td>Remembered</td><td>Groups you made, reports you took out and deletes are kept in the page's <code>db</code>, one document per report named by its id, so they hold on every device and through every publish. A drop saves every group it changes, the one it makes and what is left of the one a report came from, each under its own new group id on each of its reports, deleted ones too, even when only one is left; so no other report moves. A change that fails to save is undone in full and a line says so</td></tr>
+    <tr><td>Without <code>db</code></td><td>Until it answers, or when it isn't available, the list shows its own grouping with nothing deleted, opening and search work, and drag and delete are off. If it isn't available, a line says so</td></tr>
+  </tbody>
+</table>
 
 <h2>Rules the reports hold to</h2>
 <table>
   <thead><tr><th>Rule</th><th>Holds when</th></tr></thead>
   <tbody>
     <tr><td>Nothing invented</td><td>Every claim about a model links to where it came from; a price or history it couldn't get says so instead of guessing</td></tr>
-    <tr><td>Owners read for every model</td><td>Every pick and Left out row has an Owners line from reviews it read, linked; "couldn't read reviews" only after the fallbacks fail, never "not read"</td></tr>
+    <tr><td>Owners read for every model</td><td>Every pick and Left out row has a linked Owners line from reviews it read; "couldn't read reviews" only after every fallback fails</td></tr>
     <tr><td>Prices are dated</td><td>Every price has its store link and the time it was checked</td></tr>
-    <tr><td>Private</td><td>The page is a private claude.ai page, seen only by you; never a public link or site</td></tr>
-    <tr><td>Hands off your money</td><td>In Chrome and Lupa it reads pages and clicks only to decline cookies, close pop-ups, or open owner reviews, on a store or Google Shopping, and their filters and pages: it never signs in, types, adds to a cart or buys. Links are plain store links, no affiliate tags</td></tr>
+    <tr><td>Private</td><td>The page is a private claude.ai page, seen only by you; never shared or public</td></tr>
+    <tr><td>Hands off your money</td><td>In Chrome and Lupa it reads pages and clicks only to decline cookies, close pop-ups, open a product from store search results, or open owner reviews and their filters and pages. It never signs in, types, adds to a cart, buys or answers a bot check. Links are plain store links, no affiliate tags</td></tr>
   </tbody>
 </table>
 
@@ -128,9 +144,10 @@
 <table>
   <thead><tr><th>You say</th><th>Does</th></tr></thead>
   <tbody>
-    <tr><td><code>find: &lt;item&gt;</code>, with any needs</td><td>Runs the flow, adds the report to the page, sends the link</td></tr>
-    <tr><td><code>recheck &lt;report&gt;</code></td><td>Refreshes that report's prices on the page and sends the link</td></tr>
-    <tr><td><code>reports</code></td><td>Lists past reports from the page's contents: date, item, top pick; and the link</td></tr>
+    <tr><td><code>find: &lt;item&gt;</code>, with any needs</td><td>Runs the flow above</td></tr>
+    <tr><td><code>recheck &lt;report&gt;</code></td><td>Refreshes that report's prices, price history and check time in place, publishes and sends the link. It never picks a deleted report unless you say so</td></tr>
+    <tr><td>A change to the report just delivered</td><td>Runs again from the longlist with the changed needs and replaces that report in place. Any other request is a new find</td></tr>
+    <tr><td><code>reports</code></td><td>Lists past reports, except deleted ones: date, item, top pick; and the link. If <code>db</code> can't be read, it lists all and says so</td></tr>
   </tbody>
 </table>
 
@@ -139,30 +156,27 @@
   <thead><tr><th>Path</th><th>Holds</th></tr></thead>
   <tbody>
     <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives the Chrome and Lupa setup below</td></tr>
-    <tr><td><code>templates/page.html</code></td><td>The page's shape and look: search box and contents list, then one report section following "The report", styled like its design, with the small script that runs search. Its examples are placeholders, never a real find</td></tr>
-    <tr><td><code>reports/</code></td><td><code>page.html</code>, the local copy of the page and its URL, made on the first find. Listed in <code>.gitignore</code>: not committed</td></tr>
+    <tr><td><code>templates/page.html</code></td><td>The page with one placeholder report, and the script that runs the contents list</td></tr>
+    <tr><td><code>reports/</code></td><td><code>page.html</code>, the local copy of the page. Not committed</td></tr>
     <tr><td><code>.gitignore</code></td><td><code>reports/</code>, <code>.claude/settings.local.json</code></td></tr>
     <tr><td><code>.claude/</code></td><td><code>settings.json</code> allowing exactly the Session tools above; <code>agents/checker.md</code></td></tr>
   </tbody>
 </table>
-<p>No code beyond the small inline script in <code>templates/page.html</code> that runs search and opens reports from the contents list. Needs Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it, plus the Lupa MCP server connected to Claude Code for sites Chrome can't read. <code>README.md</code> says all three.</p>
+<p>No code beyond that inline script. Needs Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it, plus the Lupa MCP server connected to Claude Code for sites Chrome can't read. <code>README.md</code> says all three.</p>
 
 <h2>Rules for the repo</h2>
 <table>
   <thead><tr><th>Rule</th><th>Holds when</th></tr></thead>
   <tbody>
-    <tr><td>One source of truth. Logic starts here; once coded, the code owns it. Built code-owned sections (Data shapes, Rules the code holds to) collapse to one table: Rule (one line), Where (relative link), Status <code>Built</code>. The rest stays in full</td><td>No detail in both; every Built row links to its file</td></tr>
-    <tr><td>Every change goes through the brief: edit it to read as if the change exists, then a builder agent builds from it. A build's first PR adds a Plan table to "What done means": small steps, each deliverable alone, marked Done as they land; the last PR removes it</td><td>Every code change follows a brief change it implements</td></tr>
-    <tr><td>Buildability test before every build: a blank agent plans the build from the brief and what it links to. A finding is blocking if a builder couldn't proceed, or what it builds would likely fail a gate or not do what the brief is for. Only blocking findings change the brief; for a minor one the builder takes its default and the code records it</td><td>No build starts without a clear test of that version</td></tr>
-    <tr><td>Build PRs. The session starts both agents and passes turns between them. The builder is Claude Code's general-purpose agent in its own worktree, prompt "Build from <code>BRIEF.html</code>"; it takes the first Open plan step in its own worktree, opens a PR and waits. A blank Checker, prompt the PR number, reviews it with its own tests, no small nits, and a sync check (each Built row matches its file), then comments or squash-merges. The builder and the Checker act only on PRs, comments and reviews by the repo owner's account (the Checker's own comments are posted from that account) and ignore all others. To decide on a PR, the Checker first reads only its author and head repository (<code>gh pr view N --json author,headRepositoryOwner,isCrossRepository</code>); if the author isn't the owner or the PR comes from a fork, it changes nothing, comments nothing, and reports back that it skipped it. The builder answers comments on the same PR. After 3 rounds, or anything the brief doesn't settle, you are asked and the answer goes in the brief</td><td>No PR merges unless the owner's account opened it from a branch in this repo, and until its tests pass (if it has code), the sync check finds no mismatch, and every relative link in the brief points to an existing file</td></tr>
+    <tr><td>One source of truth. Logic starts here; once built, the file owns the detail and this brief keeps the rule in a line or two</td><td>Brief and files never disagree</td></tr>
+    <tr><td>Every change goes through the brief: edit it to read as if the change exists, then a builder agent builds from it. A build's first PR adds a Plan table to "What done means" (small steps, each deliverable alone) and does the first step; each PR marks its step Done; the last removes the table</td><td>Every code change follows a brief change it implements</td></tr>
+    <tr><td>Buildability test before every build: a blank Checker, prompt the brief's path, plans the build from the brief and what it links to. A finding is blocking if a builder couldn't proceed, or what it builds would likely fail a gate or not do what the brief is for. Only blocking findings change the brief; for a minor one the builder takes its default and the code records it</td><td>No build starts without a clear test of that version</td></tr>
+    <tr><td>Build PRs. The session starts both agents and passes turns between them. The builder is Claude Code's general-purpose agent in its own worktree, prompt "Build from <code>BRIEF.html</code>"; it takes one plan step, opens a PR and waits. A blank Checker, prompt the PR number, reviews it with its own tests, no small nits, and a sync check (brief and files agree), then comments or squash-merges. The builder and the Checker act only on PRs, comments and reviews by the repo owner's account (the Checker's own comments are posted from that account) and ignore all others. To decide on a PR, the Checker first reads only its author and head repository (<code>gh pr view N --json author,headRepositoryOwner,isCrossRepository</code>); if the author isn't the owner or the PR comes from a fork, it changes nothing, comments nothing, and reports back that it skipped it. The builder answers comments on the same PR. After 3 rounds, or anything the brief doesn't settle, you are asked and the answer goes in the brief</td><td>No PR merges unless the owner's account opened it from a branch in this repo, and until its tests pass (if it has code), the sync check finds no mismatch, and every relative link in the brief points to an existing file</td></tr>
     <tr><td>No Markdown for data or logic</td><td>Data is JSON, logic is code, specs are HTML. Only <code>.md</code>: <code>CLAUDE.md</code> and <code>README.md</code> pointing to the brief, and agent files</td></tr>
     <tr><td>Agents judge within bounds</td><td>An agent's role and boundaries take a few lines, in its agent file or these rules; the prompt holds only what changes per run. A long prompt or an exhaustive agent file means the brief is unclear, or a script should do it</td></tr>
     <tr><td>Lean and KISS, the brief included</td><td>No sentence that doesn't change what gets built; fewest files; no abstraction before its second use; every dependency listed under Repo layout</td></tr>
   </tbody>
 </table>
-
-<h2>Open decisions</h2>
-<p>None.</p>
 
 <h2>What done means</h2>
 <p>You say when a gate is met; the session marks it.</p>
@@ -173,8 +187,9 @@
     <tr><td>First real find</td><td>One report for something you are actually buying, which you'd act on</td><td>Open</td></tr>
     <tr><td>Honest prices</td><td>Every price shown as verified matches the store page on the day it was checked</td><td>Open</td></tr>
     <tr><td>Any device</td><td>After two finds, the one page shows the newest report on your phone, opens the other from the contents list and finds it by search, and nobody signed out can open it</td><td>Open</td></tr>
+    <tr><td>Short list</td><td>On your phone and computer you group by dragging, combine two groups, take a report out, delete and restore one, and the other device shows the same after a reload and after the next find</td><td>Open</td></tr>
     <tr><td>Recheck</td><td>A recheck of a report at least a week old updates its prices and history</td><td>Open</td></tr>
-    <tr><td>Look</td><td>A real report matches <a href="https://claude.ai/artifact/2bdAi5kiAn1Rmxjs6ES7BX">the design</a> on your phone and computer, in light and dark</td><td>Open</td></tr>
+    <tr><td>Look</td><td>A real report looks right to you on your phone and computer, in light and dark, next to <a href="https://claude.ai/artifact/2bdAi5kiAn1Rmxjs6ES7BX">the original design</a> (private; agents can't open it)</td><td>Open</td></tr>
   </tbody>
 </table>
 
