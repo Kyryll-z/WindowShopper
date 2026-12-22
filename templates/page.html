@@ -7,8 +7,11 @@
   Publish with the Artifact tool, title "WindowShopper reports". After the first publish,
   put the page's claude.ai URL in the artifact-url meta below; every later find or
   recheck passes that URL to Artifact so the same page is updated, never a new one.
-  Newest report goes at the top, under the contents list. Only the first <article> shows; an
-  older one opens from its contents row (the URL hash; CSS :target, with the script as fallback).
+  Newest report goes at the top, under the contents list. Only the newest <article> not deleted
+  shows; another opens from its contents row (the URL hash; without the script, CSS :target).
+  The page must have the db capability declared ({"db": {}}, default rules) before the first
+  publish that has this script, and keep it at every publish. The script saves the reader's
+  groups and deletes there; publishing never writes them.
   Shell = everything except the <article>s and the contents rows: head, styles, script, header,
   search box, contents list. When this file's shell differs from reports/page.html's, the next
   find or recheck rebuilds reports/page.html from this file, keeping every <article>, every
@@ -17,8 +20,9 @@
   below is cards of figures and short phrases, never a sentence where a number or a few words
   will do. This file is the look reference.
   Dates: contents and eyebrows use a short date with the year (Jan 1, 2026); ids stay
-  date-item slugs (2026-01-01-item). Store rows show the time only; the report
-  eyebrow's date covers it.
+  date-item slugs (2026-01-01-item) of letters, digits and "-", each unique (add -2 if taken) and
+  never changed: the script takes the find's date from it and saves under it. Store rows show the
+  time only; the eyebrow's latest date (Rechecked, else the find's) covers it.
 -->
 <html lang="en">
 <head>
@@ -68,17 +72,50 @@
   .search::placeholder { color: var(--muted); }
   .search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .list { margin: 12px 0 0; background: var(--tile); border-radius: 16px; overflow: hidden; }
-  .list li:not([hidden]) ~ li { border-top: 1px solid var(--line); }
-  .list a { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto 10px; gap: 4px 16px; align-items: center; padding: 14px 18px; color: var(--fg); }
-  .list a:hover { text-decoration: none; background: var(--accent-soft); }
+  .list li { position: relative; }
+  .list li:not([hidden]) ~ li, .sub { border-top: 1px solid var(--line); }
+  .line { display: flex; align-items: stretch; }
+  .list a, .row { flex: 1; min-width: 0; display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto 10px; gap: 4px 16px; align-items: center; padding: 14px 18px; color: var(--fg); }
+  .list button { margin: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+  .list button:disabled { cursor: default; }
+  .list a:hover, button.row:hover:enabled { text-decoration: none; background: var(--accent-soft); }
+  .list :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
   .list .d { color: var(--muted); font-size: 13px; }
   .list .i { font-weight: 600; }
   .list .p { color: var(--muted); font-size: 14px; }
-  .list a[aria-current] { box-shadow: 3px 0 0 var(--accent) inset; }
-  .list a[aria-current] .i { color: var(--accent); }
+  .list li > a[aria-current], .line:has(> [aria-current]) { box-shadow: 3px 0 0 var(--accent) inset; }
+  .list [aria-current] .i { color: var(--accent); }
   .list .nomatch { padding: 14px 18px; color: var(--muted); }
   .list .c { width: 7px; height: 7px; border-top: 2px solid var(--muted); border-right: 2px solid var(--muted); transform: rotate(45deg); }
-  @media (max-width: 560px) { .list a { grid-template-columns: minmax(0, 1fr) 10px; } .list .c { grid-column: 2; grid-row: 1 / 4; } }
+  .list [aria-expanded] .c { transform: rotate(135deg); }
+  .list [aria-expanded="true"] .c { transform: rotate(-45deg); }
+  .sub { padding-left: 20px; }
+  .gone .i { color: var(--muted); }
+  .list .x { flex: none; width: 48px; display: grid; place-items: center; color: var(--muted); }
+  .x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+  .x:hover:enabled { color: var(--warn); }
+  .x:disabled { opacity: 0.35; }
+  .list .back, .bar .back { flex: none; min-height: 44px; padding: 0 18px; border: 0; background: none; color: var(--accent); font: 600 14px/1 var(--sans); cursor: pointer; }
+  .bar .back:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+  .bar { position: sticky; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 12px 0 0; border: 1px solid var(--line); border-radius: 12px; background: var(--fill); color: var(--fg); font-size: 14px; }
+  .bar[hidden] { display: none; }
+  .bar p { display: flex; justify-content: space-between; align-items: center; margin: 0; padding-left: 18px; }
+  .bar .bad { padding: 12px 18px; color: var(--warn); }
+  .says { margin: 12px 18px 0; color: var(--muted); font-size: 13px; }
+
+  /* Drag. The handle shows only where there is a touch screen; a mouse drags the whole line. */
+  .grip { display: none; flex: none; width: 40px; place-items: center; touch-action: none; cursor: grab; }
+  .grip::before { content: ""; width: 14px; height: 21px; background: radial-gradient(circle, var(--muted) 1.5px, transparent 2px) 0 0 / 7px 7px; }
+  @media (any-pointer: coarse) { .js .grip { display: grid; } .js .line > .grip + * { padding-left: 4px; } }
+  .list:not(.can) .grip { opacity: 0.35; }
+  .can { -webkit-user-select: none; user-select: none; }
+  .saving .x, .saving .grip, .saving .back { opacity: 0.35; transition: opacity 0.2s 0.4s; }
+  .dragging, .dragging * { cursor: grabbing !important; }
+  .dragged { opacity: 0.4; }
+  .into { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .gap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--accent); }
+  .held { position: fixed; top: 0; left: 0; z-index: 2; max-width: 260px; padding: 8px 14px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  @media (max-width: 560px) { .list a, .row { grid-template-columns: minmax(0, 1fr) 10px; } .list .c { grid-column: 2; grid-row: 1 / 4; } .sub { padding-left: 12px; } }
 
   /* Only one report shows: the newest, or the one the URL hash points into. .js = script running. */
   html:not(.js) .report ~ .report,
@@ -189,7 +226,7 @@
 <body>
 
 <!--
-  Header meta: "<N> finds" = the number of reports on the page ("1 find" for one);
+  Header meta: "<N> finds" = the number of reports on the page, deleted ones too ("1 find" for one);
   "Updated <date>" = the date of the latest find or recheck. Update both on every publish.
 -->
 <header class="band">
@@ -203,18 +240,22 @@
 <main class="wrap">
 
   <!--
-    Search box, then the contents list: one <li> per report, newest first: date (.d), item (.i),
-    top pick (.p). Each link points to its own report's id, a date-item slug (e.g.
-    #2026-01-01-item); picking it opens that report, and the open report's row is marked
-    current. Search narrows the rows to reports whose whole text, or row, contains the typed text
-    (any case); an empty box shows every row; no match shows the .nomatch row. The open report
-    stays. Keep the .nomatch row last.
-    The "reports" task reads past reports from this list: date, item, top pick.
+    Search box, then the contents list: one <li> per report, newest first by the date of the
+    find: date (.d), item (.i), top pick (.p). Each link points to its own report's id, a
+    date-item slug (e.g. #2026-01-01-item). A recheck changes neither the row's date nor its place.
+    data-kind = a short name for the thing without the needs (e.g. "Christmas tree"). Items you
+    would choose between share a kind; reuse a kind already in the list when one fits.
+    Write plain rows only: the script groups them, adds the delete buttons and the Deleted line.
+    Keep the .nomatch row last.
+    Deleted reports: documents in the page's db, collection "reports", named by report id, with
+    deleted: true. Their rows and <article>s stay in the page; remove one only when asked in chat.
+    The "reports" task lists date, item and top pick from these rows, skipping deleted ones; if db
+    can't be read, it lists all and says so.
   -->
   <nav aria-label="Contents">
     <input class="search" id="q" type="search" placeholder="Search reports" aria-label="Search reports" autocomplete="off">
     <ul class="list">
-      <li><a href="#YYYY-MM-DD-item"><span class="d num">Mon D, YYYY</span><span class="i">Item</span><span class="p">Model</span><span class="c" aria-hidden="true"></span></a></li>
+      <li data-kind="Kind"><a href="#YYYY-MM-DD-item"><span class="d num">Mon D, YYYY</span><span class="i">Item</span><span class="p">Model</span><span class="c" aria-hidden="true"></span></a></li>
       <li class="nomatch" hidden>No reports match</li>
     </ul>
   </nav>
@@ -223,8 +264,9 @@
   <article class="report" id="YYYY-MM-DD-item">
     <!--
       recheck <report>: <report> matches an item or date in the contents list; if more than one
-      matches, ask. The report keeps its place in the page and the list. Update the eyebrow's date to the new check date and add "Rechecked <date>" to
-      it. Update prices, stock, time checked, price history and buy-now-or-wait in Where to buy,
+      matches, ask. Skip deleted reports (see the contents list) unless told otherwise. The report
+      keeps its date and its place in the page and the list: the eyebrow keeps the date of the find
+      and gets "· Rechecked <date>", replacing an earlier one. Update prices, stock, time checked, price history and buy-now-or-wait in Where to buy,
       the hero and pick-card figures that mirror them, and the prices in Left out.
       Prices use the current Where to buy rules, so add rows for any general store or Costco.ca the
       old report didn't check (price, Not carried or Couldn't read).
@@ -238,7 +280,7 @@
 
     <!--
       Answer = this hero. No separate Answer box.
-      Eyebrow: item · check date (· Rechecked <date> after a recheck). Then the top pick's name,
+      Eyebrow: item · date of the find (· Rechecked <date> after a recheck). Then the top pick's name,
       one short phrase on why it fits (summarising linked claims below, never a new claim),
       three figures, the Buy button, the Compare button (to this report's -picks id) and an
       optional "Spend less" line naming a cheaper pick.
@@ -299,7 +341,9 @@
            never stand as the owner rating. No low-star reviews there counts neither for nor
            against the model.
       If neither gives review text: another Canadian store's reviews, then Reddit.
-      In Chrome or Lupa, never type, sign in or click anything else beyond cookies and pop-ups.
+      In Chrome or Lupa, click only to decline cookies, close pop-ups, open a product from store
+      search results, or open owner reviews and their filters and pages. Never sign in, type, add
+      to a cart, buy or answer a bot check.
       An Owners line resting on a Google Shopping review links the product panel's URL if it
       reopens, else the results URL, with the store the review came from as the .src label.
       The Owners line is never "not read": "Owners: couldn't read reviews", linked to the page
@@ -434,7 +478,7 @@
     <!--
       Left out: the rest of the longlist and popular models rejected, one row each: model, price
       as a plain store link (with <span class="tag">Not verified</span> after the model name when
-      it applies; the report's check date covers the time), why in a few words, then the owners
+      it applies; the eyebrow's latest date covers the time), why in a few words, then the owners
       line (.muted.ow), same wording and link as the pick cards: "Owners: <most repeated
       complaint>", "Owners: no repeated complaint" or "Owners: couldn't read reviews", with its
       .src link to the review page read (or the page tried). Popular models rejected, including
@@ -472,43 +516,431 @@
   <footer>Prices in CAD, as checked. Never signs in. Never buys.</footer>
 </main>
 
-<!-- Opens the report the URL hash points into and marks its contents row; runs search. -->
+<!--
+  The contents list: grouping, drag, delete, search, and which report is open. The rules are "The
+  contents list" in BRIEF.html; the comments below record only what it leaves open.
+-->
 <script>
 (function () {
-  var reports = [].slice.call(document.querySelectorAll('.report'));
-  if (!reports.length) return;
+  const reports = [...document.querySelectorAll('.report')];
+  const list = document.querySelector('.list');
+  if (!reports.length || !list) return;
   document.documentElement.classList.add('js');
-  var rows = [].slice.call(document.querySelectorAll('.list li:not(.nomatch)'));
-  var nomatch = document.querySelector('.list .nomatch');
-  var norm = function (t) { return t.replace(/\s+/g, ' ').toLowerCase(); };
-  var texts = rows.map(function (li) {
-    var a = li.querySelector('a'), r = a && document.getElementById(a.getAttribute('href').slice(1));
-    return norm(li.textContent + ' ' + (r ? r.textContent : ''));
+  const q = document.getElementById('q'), nomatch = list.querySelector('.nomatch');
+  const norm = t => t.replace(/\s+/g, ' ').trim().toLowerCase();
+  const make = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const button = (cls, key, label, run) => {
+    const b = make('button', cls);
+    b.type = 'button'; b.dataset.key = key;
+    if (label) b.title = label, b.setAttribute('aria-label', label);
+    b.addEventListener('click', run);
+    return b;
+  };
+
+  // One item per contents row, newest first (the page's own order). The day comes from the id.
+  const items = [...list.querySelectorAll('li:not(.nomatch)')].map(li => {
+    const a = li.querySelector('a'), id = a.getAttribute('href').slice(1), el = document.getElementById(id);
+    const ymd = /^(\d{4})-(\d\d)-(\d\d)/.exec(id), kind = (li.dataset.kind || '').trim();
+    return { id, el, li, a, kind, name: li.querySelector('.i').textContent,
+      day: ymd ? Date.UTC(ymd[1], ymd[2] - 1, ymd[3]) / 864e5 : NaN,
+      text: norm(li.textContent + ' ' + (el ? el.textContent : '')) };
   });
-  function show(id) {
-    var el = null;
-    try { el = id && document.getElementById(decodeURIComponent(id)); } catch (e) {}
-    var on = (el && el.closest('.report')) || reports[0];
-    reports.forEach(function (r) { r.classList.toggle('on', r === on); });
-    rows.forEach(function (li) {
-      var a = li.querySelector('a');
-      if (!a) return;
-      if (a.getAttribute('href') === '#' + on.id) a.setAttribute('aria-current', 'true');
-      else a.removeAttribute('aria-current');
-    });
+
+  /* Saved: collection "reports", one document per report: { group: id, alone: true if taken out,
+     deleted: true }, each field only when it applies. `server` is what db last confirmed, `busy`
+     the change being saved, shown before it is. */
+  let col = null, ready = false, server = new Map(), busy = null;
+  const state = () => new Map([...server, ...(busy || [])]);
+  const searching = () => !!q && !!norm(q.value);
+  const canEdit = () => ready && !busy && !searching();
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+  /* Groups as arrays of items, newest first, deleted ones included. A row without a kind never
+     groups on its own, and lies between others like a report of another kind. */
+  function grouping(s) {
+    const key = new Map(), groups = new Map(), same = (a, b) => norm(a.kind) === norm(b.kind);
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i], saved = (s.get(it.id) || {}).group;
+      let k = saved ? 'saved:' + saved : 'own:' + it.id;
+      if (!saved && it.kind) for (let j = i + 1, between = false; j < items.length; j++) {
+        const p = items[j];
+        if (!same(p, it)) { between = true; continue; }
+        if ((s.get(p.id) || {}).alone) continue;
+        if (!between || it.day - p.day <= 7) k = key.get(p.id);
+        break;
+      }
+      key.set(it.id, k);
+      groups.set(k, [it, ...(groups.get(k) || [])]);
+    }
+    return [...groups.values()];
   }
-  document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[href^="#"]');
+  const groupWith = (groups, id) => groups.find(g => g.some(it => it.id === id));
+
+  /* What to save when `ids` join the group of report `to`, or stand alone when `to` is null; null
+     when nothing would change. A plain line stands for its whole group, so deleted reports still
+     in it move along. */
+  function plan(ids, to) {
+    const now = state(), groups = grouping(now), from = groupWith(groups, ids[0]);
+    const target = to ? groupWith(groups, to) : [], rest = from.filter(it => !ids.includes(it.id));
+    if (target === from || (!to && !rest.length)) return null;
+    const changes = new Map();
+    const place = (group, alone) => {
+      const id = newId();
+      group.forEach(it => {
+        const d = { group: id };
+        if (alone) d.alone = true;
+        if ((now.get(it.id) || {}).deleted) d.deleted = true;
+        changes.set(it.id, d);
+      });
+    };
+    place([...from.filter(it => ids.includes(it.id)), ...target], !to);
+    place(rest);
+    // Save the current group of any other report this would otherwise move.
+    const others = groups.filter(g => g !== from && g !== target);
+    for (let moved = true; moved;) {
+      const after = grouping(new Map([...now, ...changes]));
+      moved = others.find(g => groupWith(after, g[0].id).map(it => it.id).join() !== g.map(it => it.id).join());
+      if (moved) place(moved, moved.some(it => (now.get(it.id) || {}).alone));
+    }
+    return changes;
+  }
+
+  /* ---- Saving ---- */
+  let undo = null, failed = '', dbNote = '';
+  async function write(id, d) {
+    const go = () => { const ref = col.doc(id); return d ? ref.set({ ...d }) : ref.delete(); };
+    try { await go(); } catch (e) {
+      if (!e || e.code !== 'unavailable') throw e;
+      await new Promise(r => setTimeout(r, 300 + Math.random() * 500));
+      await go();
+    }
+  }
+  // One document at a time. If one fails, every document tried gets its old value back.
+  async function save(changes, offer) {
+    if (!changes || !canEdit()) return false;
+    const old = new Map(server), kept = undo, tried = [];
+    busy = changes; undo = null; failed = '';
+    render();
+    try {
+      for (const [id, d] of changes) { tried.push(id); await write(id, d); }
+      server = new Map([...server, ...changes]);
+      undo = offer || null;
+    } catch (e) {
+      undo = kept;
+      wantFocus = 'row:' + [...changes.keys()][0];
+      failed = 'That change couldn’t be saved, so it was undone.';
+      const last = tried[tried.length - 1];
+      for (const id of tried) {
+        try {
+          await write(id, old.get(id));
+          if (old.has(id)) server.set(id, old.get(id)); else server.delete(id);
+        } catch (e2) {
+          if (id !== last) server.set(id, changes.get(id));
+          failed = 'That change couldn’t be fully saved or undone. Reload to see what was kept.';
+        }
+      }
+    }
+    busy = null;
+    render();
+    return !failed;
+  }
+  function setDeleted(ids, on, offer) {
+    const now = state(), changes = new Map();
+    ids.forEach(id => {
+      const d = { ...now.get(id) };
+      if (on) d.deleted = true; else delete d.deleted;
+      changes.set(id, d);
+    });
+    save(changes, offer);
+  }
+
+  /* ---- Drawing the list ---- */
+  const open = new Set();   // ids of reports in opened groups
+  let showDeleted = false, current = null, lines = [], waiting = false;
+  const bin = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.6 9.5h6.8L12 4M6.6 6.5v4.5M9.4 6.5v4.5"/></svg>';
+  const remove = (key, label, ids, what) => {
+    const b = button('x', key, label, () => {
+      if (!canEdit()) return;
+      wantFocus = 'undo';
+      setDeleted(ids, true, { ids, text: 'Deleted ' + what });
+    });
+    b.innerHTML = bin;
+    return b;
+  };
+  const line = (...parts) => {
+    const l = make('div', 'line'), grip = make('span', 'grip');
+    grip.setAttribute('aria-hidden', 'true');
+    l.append(grip, ...parts);
+    return l;
+  };
+  items.forEach(it => {
+    it.a.draggable = false;
+    it.a.dataset.key = 'row:' + it.id;
+    it.li.append(line(it.a, remove('del:' + it.id, 'Delete report: ' + it.name, [it.id], '“' + it.name + '”')));
+  });
+  const row = (date, name, note) => [make('span', 'd num', date), make('span', 'i', name), make('span', 'p', note), make('span', 'c')];
+  const kinds = group => {   // a report without a kind goes by its item
+    const seen = new Map();
+    group.forEach(it => { const k = it.kind || it.name; if (!seen.has(norm(k))) seen.set(norm(k), k); });
+    return [...seen.values()].join(', ');
+  };
+
+  function groupLine(all, left, shown) {
+    const li = make('li'), name = kinds(left), isOpen = searching() || all.some(it => open.has(it.id));
+    const b = button('row', 'group:' + left[0].id, '', () => {
+      all.forEach(it => isOpen ? open.delete(it.id) : open.add(it.id));
+      render();
+    });
+    b.append(...row(left[0].li.querySelector('.d').textContent, name, left.length + ' reports'));
+    b.setAttribute('aria-expanded', isOpen);
+    b.disabled = searching();
+    li.append(line(b, remove('delgroup:' + left[0].id, 'Delete all ' + left.length + ' reports: ' + name,
+      left.map(it => it.id), left.length + ' reports: ' + name)));
+    if (isOpen) {
+      const sub = make('ul', 'sub');
+      sub.append(...shown.map(it => it.li));
+      li.append(sub);
+    }
+    return { li, all, button: b };
+  }
+
+  function deletedLine(gone) {
+    const li = make('li', 'gone'), l = make('div', 'line');
+    const b = button('row', 'deleted', '', () => { showDeleted = !showDeleted; render(); });
+    b.append(...row('', 'Deleted', gone.length === 1 ? '1 report' : gone.length + ' reports'));
+    b.setAttribute('aria-expanded', showDeleted);
+    l.append(b); li.append(l);
+    if (showDeleted) {
+      const sub = make('ul', 'sub');
+      gone.forEach(it => {
+        const r = make('li'), rl = make('div', 'line'), text = make('div', 'row');
+        text.append(...[...it.a.children].filter(c => !c.classList.contains('c')).map(c => c.cloneNode(true)));
+        const back = button('back', 'restore:' + it.id, 'Restore report: ' + it.name, () => {
+          if (!canEdit()) return;
+          wantFocus = 'row:' + it.id;
+          setDeleted([it.id], false);
+        });
+        back.textContent = 'Restore';
+        rl.append(text, back); r.append(rl); sub.append(r);
+      });
+      li.append(sub);
+    }
+    return li;
+  }
+
+  // Undo and failures stick to the bottom of the screen while the list is on it.
+  const bar = make('div', 'bar'), says = make('p', 'says');
+  bar.setAttribute('role', 'status'); says.setAttribute('role', 'status');
+  list.after(bar); list.before(says);
+  function drawBar() {
+    says.textContent = dbNote; says.hidden = !dbNote;
+    bar.replaceChildren();
+    if (failed) bar.append(make('p', 'bad', failed));
+    if (undo && !searching()) {
+      const p = make('p'), offer = undo;
+      const b = button('back', 'undo', '', () => {
+        if (!canEdit()) return;
+        wantFocus = 'row:' + offer.ids[0];
+        setDeleted(offer.ids, false);
+      });
+      b.textContent = 'Undo';
+      p.append(make('span', '', offer.text), b);
+      bar.append(p);
+    }
+    bar.hidden = !bar.childNodes.length;
+  }
+
+  let wantFocus = '';
+  function render() {
+    if (drag) { waiting = true; return; }
+    const now = state(), gone = it => !!(now.get(it.id) || {}).deleted, v = q ? norm(q.value) : '';
+    const had = document.activeElement && document.activeElement.dataset.key;
+    lines = [];
+    for (const all of grouping(now)) {
+      const left = all.filter(it => !gone(it)), shown = left.filter(it => it.text.includes(v));
+      if (!shown.length) continue;
+      const at = items.indexOf(left[0]);
+      lines.push(left.length > 1 ? { at, ...groupLine(all, left, shown) } : { at, li: left[0].li, all });
+    }
+    lines.sort((a, b) => a.at - b.at);
+    const deleted = items.filter(gone), rows = lines.map(l => l.li);
+    if (nomatch) {
+      nomatch.textContent = v ? 'No reports match' : 'No reports';
+      nomatch.hidden = !!rows.length;
+      rows.push(nomatch);
+    }
+    if (deleted.length && !v) rows.push(deletedLine(deleted));
+    list.replaceChildren(...rows);
+    list.classList.toggle('can', ready && !v);
+    list.classList.toggle('saving', !!busy);
+    list.querySelectorAll('.x').forEach(b => { b.disabled = !ready || !!v; });
+    drawBar();
+    if (!current || gone(current)) current = items.find(it => it.el && !gone(it)) || null;
+    mark();
+    // Rebuilding drops the keyboard focus: put it back, or on the button that follows the change.
+    const find = k => k && [...document.querySelectorAll('[data-key]')].find(e => e.dataset.key === k && !e.disabled);
+    const active = document.activeElement, lost = !active || active === document.body;
+    if (lost && (had || wantFocus)) {
+      const e = find(wantFocus) || find(had) ||
+        (wantFocus && !busy && lines.map(l => l.button).find((b, i) => b && lines[i].all.some(it => 'row:' + it.id === wantFocus)));
+      if (e) e.focus({ preventScroll: true });
+    }
+    if (!busy) wantFocus = '';
+  }
+
+  /* ---- Which report is open ---- */
+  function mark() {
+    reports.forEach(r => r.classList.toggle('on', !!current && r === current.el));
+    const set = (e, on) => on ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current');
+    items.forEach(it => set(it.a, it === current));
+    lines.forEach(l => l.button && set(l.button, l.all.includes(current)));
+  }
+  function show(hash) {   // an unknown or deleted report opens the newest one left
+    let el = null;
+    try { el = hash && document.getElementById(decodeURIComponent(hash)); } catch (e) {}
+    const r = el && el.closest('.report'), now = state(), left = items.filter(it => it.el && !(now.get(it.id) || {}).deleted);
+    current = left.find(it => it.el === r) || left[0] || null;
+    mark();
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href^="#"]');
     if (a) show(a.getAttribute('href').slice(1));
   });
-  window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
-  show(location.hash.slice(1));
-  var q = document.getElementById('q');
-  if (q) q.addEventListener('input', function () {
-    var v = norm(q.value).trim(), any = false;
-    rows.forEach(function (li, i) { li.hidden = !!v && texts[i].indexOf(v) < 0; any = any || !li.hidden; });
-    if (nomatch) nomatch.hidden = any;
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  if (q) q.addEventListener('input', render);
+
+  /* ---- Drag ---- */
+  let drag = null;   // { id: pointer, ids, line, li, on, over, into, gap, ... }
+  const EDGE = 64;
+  list.addEventListener('dragstart', e => e.preventDefault());
+  list.addEventListener('pointerdown', e => {
+    if (drag || !canEdit() || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
+    const li = e.target.closest('.line') && e.target.closest('li');
+    if (!li || li.closest('.gone')) return;
+    const top = lines.find(l => l.li === li), it = items.find(i => i.li === li);
+    drag = { id: e.pointerId, li, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY,
+      line: top || lines.find(l => l.li.contains(li)), whole: !!top,
+      ids: top ? top.all.map(i => i.id) : [it.id], name: it ? it.name : kinds(top.all.filter(i => !(state().get(i.id) || {}).deleted)) };
   });
+  function light(into, gap) {
+    if (into === drag.into && gap === drag.gap) return;
+    [drag.into, drag.gap].forEach(l => l && l.li.classList.remove('into', 'gap'));
+    if (into) into.li.classList.add('into');
+    if (gap) gap.li.classList.add('gap');
+    drag.into = into; drag.gap = gap;
+  }
+  // A gap is 12px either side of the edge between two lines, and 48px past the list's end.
+  function aim() {
+    const { x, y } = drag, box = list.getBoundingClientRect(), own = drag.li.getBoundingClientRect();
+    if (x < box.left || x > box.right || (y >= own.top && y <= own.bottom)) return light(null, null);
+    if (!drag.whole) {
+      const gap = lines.find(l => Math.abs(l.li.getBoundingClientRect().bottom - y) <= 12) ||
+        (y > box.bottom && y <= box.bottom + 48 ? lines[lines.length - 1] : null);
+      if (gap) return light(null, gap);
+    }
+    const into = lines.find(l => { const r = l.li.getBoundingClientRect(); return y >= r.top && y < r.bottom; });
+    light(into && into !== drag.line ? into : null, null);
+  }
+  function step() {
+    if (!drag || !drag.on) return;
+    const up = EDGE - drag.y, down = drag.y - (innerHeight - EDGE);
+    if (up > 0) scrollBy(0, -Math.min(up, EDGE) / 4); else if (down > 0) scrollBy(0, Math.min(down, EDGE) / 4);
+    aim();
+    requestAnimationFrame(step);
+  }
+  function stop() {   // ends the look of a drag; the pointer may still be down
+    if (!drag.on) return;
+    light(null, null);
+    drag.li.classList.remove('dragged');
+    drag.held.remove();
+    document.documentElement.classList.remove('dragging');
+    drag.on = false; drag.over = true;
+  }
+  function end() {
+    if (drag.on) stop();
+    if (drag.over) { swallow = true; setTimeout(() => { swallow = false; }, 0); }
+    drag = null;
+    if (waiting) { waiting = false; render(); }
+  }
+  let swallow = false;   // the click that follows a drag opens nothing
+  window.addEventListener('click', e => { if (swallow) { e.preventDefault(); e.stopPropagation(); } }, true);
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return end();   // released where we couldn't see it
+    if (drag.over) return;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (!drag.on) {
+      if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 5) return;
+      drag.on = true;
+      try { list.setPointerCapture(e.pointerId); } catch (err) {}
+      drag.li.classList.add('dragged');
+      drag.held = document.body.appendChild(make('div', 'held', drag.name));
+      document.documentElement.classList.add('dragging');
+      requestAnimationFrame(step);
+    }
+    drag.held.style.transform = 'translate(' + Math.min(drag.x + 12, innerWidth - drag.held.offsetWidth - 8) + 'px,' + (drag.y - 44) + 'px)';
+    aim();
+  });
+  window.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.on) { drag.x = e.clientX; drag.y = e.clientY; aim(); }
+    const { ids, into, gap, on } = drag;
+    end();
+    if (!on || (!into && !gap) || !canEdit()) return;
+    const changes = plan(ids, into ? into.all[0].id : null);
+    if (!changes) return;
+    // What was dragged lands open or closed like the group it joins.
+    const wasOpen = !!into && into.all.some(it => open.has(it.id));
+    const before = new Set(open);
+    ids.forEach(id => wasOpen ? open.add(id) : open.delete(id));
+    save(changes).then(ok => { if (!ok) { open.clear(); before.forEach(id => open.add(id)); render(); } });
+  });
+  window.addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) { stop(); end(); } });
+  window.addEventListener('blur', () => { if (drag) stop(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && drag && drag.on) { e.preventDefault(); stop(); } });
+  window.addEventListener('contextmenu', e => { if (drag && drag.on) e.preventDefault(); });
+
+  /* ---- Reading what was saved ---- */
+  function lost() {
+    clearTimeout(slow);
+    ready = false; server = new Map(); undo = null;
+    dbNote = 'Saved groups and deletes aren’t available right now, so dragging and deleting are off.';
+    render();
+  }
+  function read(snap) {
+    if (snap.metadata.fromCache) return;   // may be out of date; the confirmed one follows
+    const next = new Map();
+    snap.docs.forEach(doc => {
+      const v = doc.data() || {}, d = {};
+      if (typeof v.group === 'string' && v.group) { d.group = v.group; if (v.alone === true) d.alone = true; }
+      if (v.deleted === true) d.deleted = true;
+      next.set(doc.id, d);
+    });
+    const text = m => JSON.stringify([...m].sort());
+    const same = ready && text(next) === text(server);
+    clearTimeout(slow);
+    server = next; ready = true; dbNote = '';
+    if (!same) render();
+  }
+  const slow = setTimeout(() => {
+    dbNote = 'Saved groups and deletes haven’t loaded yet. Dragging and deleting are off until they do.';
+    render();
+  }, 10000);
+
+  render();
+  show(location.hash.slice(1));
+  (async () => {
+    const db = await window.claude.use('db');
+    if (!db) return lost();
+    col = db.collection('reports');
+    col.onSnapshot(read, lost);
+  })().catch(lost);
 })();
 </script>
 
