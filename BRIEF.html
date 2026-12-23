@@ -52,7 +52,7 @@
     <tr><td>You</td><td>Say what you want and what matters to you, answer its questions, read the page</td><td></td></tr>
     <tr><td>Session (Claude Code)</td><td>Shows the types of product and asks what decides the pick, researches, adds the report to the page, publishes it, sends you the link; runs the daily check</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code> (publishes the page), the page's <code>db</code> tools <code>mcp__claude-artifacts__db_list</code>, <code>db_get</code>, <code>db_query</code> and <code>db_write</code> (same prefix; reads the <code>db</code>, writes the daily check's results), Claude in Chrome and, as its fallback, the Lupa MCP (both within &ldquo;Hands off your money&rdquo;), <code>Agent</code> (the Checker; during a build also the builder)</td></tr>
     <tr><td>Windows Task Scheduler</td><td>Starts the daily check every morning on your computer</td><td>The task <code>README.md</code> sets up</td></tr>
-    <tr><td>Notifier (cloud scheduled task)</td><td>Reads the alerts the daily check saved and pushes them to your phone</td><td>The same four <code>db</code> tools, <code>PushNotification</code>; nothing else</td></tr>
+    <tr><td>Notifier (cloud scheduled task)</td><td>Reads the alerts the daily check saved and pushes them to your phone</td><td><code>Read</code> (for the rules in <code>templates/page.html</code>), the same four <code>db</code> tools, <code>PushNotification</code>; nothing else. Its allowed tools only pre-approve these, so its prompt limits it to them</td></tr>
     <tr><td>Checker agent</td><td>As in "Rules for the repo": tests the brief, reviews build PRs</td><td>As in <code>.claude/agents/checker.md</code></td></tr>
   </tbody>
 </table>
@@ -177,7 +177,7 @@
     <tr><td><code>recheck &lt;report&gt;</code></td><td>Refreshes that report's prices, price history and check time in place, publishes and sends the link. It never picks a deleted report unless you say so</td></tr>
     <tr><td>A change to the report just delivered</td><td>Runs again from the longlist with the changed needs and replaces that report in place. Any other request is a new find</td></tr>
     <tr><td><code>watch</code></td><td>Runs the daily check. The schedule says it every morning; you can say it too</td></tr>
-    <tr><td><code>notify &lt;page URL&gt;</code></td><td>Pushes the alerts not yet pushed, as in "The daily check". The notifier's whole prompt. The page's claude.ai URL lives only there and in <code>reports/page.html</code>, never in this public repo</td></tr>
+    <tr><td><code>notify &lt;page URL&gt;</code></td><td>Pushes the alerts not yet pushed, as in "The daily check". The notifier's prompt is this one sentence: "notify &lt;page URL&gt;: first read the notify rules in the comment above the Watching view in <code>templates/page.html</code> and follow only them, using only <code>Read</code>, the four <code>db</code> tools and <code>PushNotification</code>; if <code>checks</code> is empty or holds no alert not yet pushed, send nothing." The page's claude.ai URL lives only there and in <code>reports/page.html</code>, never in this public repo</td></tr>
     <tr><td><code>reports</code></td><td>Lists past reports, except deleted ones: date, item, top pick; and the link. If <code>db</code> can't be read, it lists all and says so</td></tr>
   </tbody>
 </table>
@@ -198,7 +198,7 @@
   <li>Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it.</li>
   <li>The Lupa MCP server connected to Claude Code, for sites Chrome can't read.</li>
   <li>The Claude app on your phone, signed in to the same account, with its notifications allowed, and "Push when Claude decides" turned on in Claude Code's <code>/config</code> (saved to your account).</li>
-  <li>The notifier, made once with Claude Code's <code>/schedule</code>: this repo, prompt <code>notify &lt;page URL&gt;</code> with the URL from <code>reports/page.html</code>, allowed tools as under "Who does what", its cron in your own time zone (<code>CRON_TZ=</code>) so the times hold through clock changes.</li>
+  <li>The notifier, made once with Claude Code's <code>/schedule</code>: this repo, the prompt under "Tasks" with the URL from <code>reports/page.html</code>, allowed tools as under "Who does what", no connectors, its cron in your own time zone (<code>CRON_TZ=</code>) so the times hold through clock changes.</li>
   <li>The daily check's scheduled task, set up with PowerShell's <code>Register-ScheduledTask</code>: daily 7:00, start when available, working folder this repo.</li>
 </ol>
 
