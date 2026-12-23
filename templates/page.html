@@ -1148,6 +1148,8 @@
     if (d) { pending.set(id, { ...d, ...patch }); if (delay !== null) flush(id, delay); }
     else drafts.set(id, { ...draft(id), ...patch });
     paint();
+    // The row and Watching follow a watched model's target at once, whatever db's order of answers.
+    if (d && 'target' in patch) { if (dragging) later = true; else { const list = watched(); drawStrip(list); drawView(list); } }
   }
   function watch(id) {
     const m = models.get(id), d = draft(id);
