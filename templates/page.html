@@ -249,6 +249,35 @@
   .watching { padding-block: 40px 0; }
   .watching h2 { margin: 0; font: 600 clamp(28px, 5vw, 40px)/1.1 var(--display); letter-spacing: -0.02em; color: var(--fg); }
   .watching p { margin: 8px 0 0; color: var(--muted); }
+  .wrows { margin: 20px 0 0; background: var(--tile); border-radius: 16px; }
+  .wrows:empty { display: none; }
+  .wr + .wr { border-top: 1px solid var(--line); }
+  .wrow { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 120px 6.5em; gap: 4px 16px; align-items: center; padding: 14px 18px; border: 0; border-radius: 16px; background: none; color: var(--fg); font: inherit; text-align: left; }
+  button.wrow { cursor: pointer; }
+  button.wrow:hover { background: var(--accent-soft); }
+  .wrow:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .wi, .wf { display: grid; min-width: 0; }
+  .wn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws { color: var(--muted); font-size: 13px; }
+  .ws .miss { color: var(--warn); font-weight: 600; }
+  .wf { text-align: right; }
+  .wf b { font-weight: 600; font-size: 16px; }
+  .wf span { color: var(--muted); font-size: 12px; }
+  .wf .at { color: var(--accent); font-weight: 600; }
+  .spark { display: block; width: 120px; height: 36px; overflow: visible; }
+  .spark .sl, .spark .st { vector-effect: non-scaling-stroke; }
+  .spark .sl { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .st { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  /* An open row's details: a raised card of their own, apart from the rows around it. */
+  .wr.open { padding: 0 0 14px; }
+  .wr.open + .wr { border-top-color: transparent; }
+  .wr > .w .chart { max-width: 420px; }
+  .wr > .w { margin: 4px 12px 0; padding: 16px; border: 0; border-radius: 14px; background: var(--paper); box-shadow: 0 0 0 1px var(--line) inset, 0 8px 24px rgba(0, 0, 0, 0.14); }
+  @media (max-width: 560px) { .wrow { grid-template-columns: minmax(0, 1fr) 6em; } .wrow .spark, .wrow > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; width: 100%; } }
+  .sent { margin: 32px 0 0; }
+  .sent ul { margin: 10px 0 0; display: grid; gap: 6px; font-size: 14px; color: var(--fg); }
+  .sent li { display: flex; gap: 12px; }
+  .sent .d { flex: none; width: 4.5em; color: var(--muted); }
 
   /* Bell and details */
   .pick { position: relative; }
@@ -613,6 +642,40 @@
   </article>
   <!-- ===== End report ===== -->
 
+  <!--
+    Watching view: leave it empty; the script draws it from the watch and checks collections.
+    checks: written only by the daily check ("watch") and the notifier ("notify"), read by the page.
+    The page's db is the artifact in reports/page.html's artifact-url meta (its slug is the URL's
+    last part). One document per watched card id, the same name as in watch:
+      { model: <name>, checked: "<ISO time of the last run that checked it, with offset>",
+        days: [ { date: "YYYY-MM-DD" (local), time: "H:MM AM",
+                  prices: [ { store, price: 0.00 (CAD), verified: bool, seller, url, time: "H:MM AM" } ],
+                  alerts: [ { kind: "drop" | "close20" | "close10" | "target", text, price, store,
+                              target, pushed: bool, pushedAt: "<ISO time>" (once pushed) } ] } ] }
+    days oldest first; drop days older than 12 months on every write. Read the document, change
+    it, write it whole; one write per document per run.
+    watch, each run, for every document in watch:
+      1. Prices as in BRIEF.html, every store tried gets a row: verified for a price read on the
+         store page, verified: false for a search-result price; a store that doesn't carry it or
+         couldn't be read gets no row. Today's best = the lowest verified price (none = the page
+         shows "Couldn't check today").
+      2. Before = the best of the latest earlier day with one; with none, the card's latest
+         data-prices price in reports/page.html; with none, no alert today.
+      3. Alerts, only with today's best and only where that switch is on in watch:
+         drop (drops): today's best < before.
+         Band of a price p against the target t now: at p <= t; ten p <= 1.1t; twenty p <= 1.2t;
+         else far. If today's band is closer than before's band: close20 (close) for twenty,
+         close10 (close) for ten, target (atTarget) for at. So each fires once per entry from above.
+         text, naming only model, prices, store and target: "<model> hit $<t>: $<p> at <store>",
+         "<model> within 10% of $<t>: $<p> at <store>" (or 20%), "<model> down to $<p> at
+         <store>, from $<before>". pushed: false.
+      4. A second run the same day replaces that day's prices and keeps its alerts already
+         saved; a new kind is added.
+      5. A document in checks whose card is no longer watched is left alone.
+    notify <page URL>: list checks; collect every alert with pushed false. None: stop, send
+    nothing. Else one push: the first alert's text, plus " (+N more)" for the rest. Then, per
+    document, read it again, set pushed: true and pushedAt on those alerts, write it.
+  -->
   <section class="watching" id="watching" aria-label="Watching"></section>
 
   <footer>Prices in CAD, as checked. Never signs in. Never buys.</footer>
@@ -620,7 +683,7 @@
 
 <!--
   Two parts. The contents list: grouping, drag, delete, search, and which report is open. Then
-  Watching: the switch, bells, details and the row of cards. The rules are "The contents list" and
+  Watching: the switch, bells, details, the row of cards and the Watching view. The rules are "The contents list" and
   "Watching" in BRIEF.html; the comments below record only what they leave open.
 -->
 <script>
@@ -1046,9 +1109,10 @@
   })().catch(lost);
 })();
 
-/* Watching: the Reports | Watching switch, the bell and details on each Shortlist card, and the row
-   of cards. The rules are "Watching" in BRIEF.html; the comments below record only what it leaves
-   open. Saved in the page's db, collection "watch" (fields: see the comment above the switch). */
+/* Watching: the Reports | Watching switch, the bell and details on each Shortlist card, the row of
+   cards and the Watching view. The rules are "Watching" in BRIEF.html; the comments below record
+   only what it leaves open. Saved in the page's db, collection "watch" (fields: see the comment
+   above the switch); read only, collection "checks" (see the comment above the Watching view). */
 (function () {
   const sw = document.querySelector('.switch'), strip = document.querySelector('.strip'), view = document.getElementById('watching');
   if (!sw || !strip || !view) return;
@@ -1084,9 +1148,10 @@
   const down = t => { const s = step(t - 1e-9); return Math.max(0.5, cents((Math.ceil(t / s - 1e-9) - 1) * s)); };
   const snap = v => Math.max(0.5, cents(Math.round(v / step(v)) * step(v)));
 
-  /* One model per Shortlist card with an id. Its prices: data-prices from the last 12 months, one
-     per day (the lowest that day), oldest first. */
+  /* One model per Shortlist card with an id. Its prices: data-prices and each day's best verified
+     price from the checks collection, last 12 months, one per day (the lowest that day), oldest first. */
   const models = new Map();
+  let checks = new Map();   // card id -> { checked: ISO time, days: [{ date, best, alerts }] }, oldest first
   document.querySelectorAll('.report .pick[id]').forEach(card => {
     let raw = [];
     try { raw = JSON.parse(card.dataset.prices || '[]'); } catch (e) {}
@@ -1098,9 +1163,20 @@
     });
     const h = card.querySelector('h3');
     models.set(card.id, { id: card.id, card, report: card.closest('.report').id,
-      name: h ? h.textContent.replace(/\s+/g, ' ').trim() : card.id,
-      prices: [...byDay.values()].sort((a, b) => a.date < b.date ? -1 : 1) });
+      name: h ? h.textContent.replace(/\s+/g, ' ').trim() : card.id, base: [...byDay.values()], prices: [] });
   });
+  function merge() {
+    models.forEach(m => {
+      const byDay = new Map(m.base.map(p => [p.date, p])), c = checks.get(m.id);
+      (c ? c.days : []).forEach(d => {
+        if (!d.best || d.date < since) return;
+        const was = byDay.get(d.date);
+        if (!was || d.best.price < was.price) byDay.set(d.date, d.best);
+      });
+      m.prices = [...byDay.values()].sort((a, b) => a.date < b.date ? -1 : 1);
+    });
+  }
+  merge();
   const latest = m => m && m.prices.length ? m.prices[m.prices.length - 1] : null;
   const lowest = m => m && m.prices.length ? Math.min(...m.prices.map(p => p.price)) : 0;
 
@@ -1149,7 +1225,7 @@
     else drafts.set(id, { ...draft(id), ...patch });
     paint();
     // The row and Watching follow a watched model's target at once, whatever db's order of answers.
-    if (d && 'target' in patch) { if (dragging) later = true; else { const list = watched(); drawStrip(list); drawView(list); } }
+    if (d && 'target' in patch) { if (dragging) later = true; else { const had = focused(), list = watched(); drawStrip(list); drawView(list); refocus(had); } }
   }
   function watch(id) {
     const m = models.get(id), d = draft(id);
@@ -1182,11 +1258,13 @@
 
   /* ---- Bells ---- */
   const bellSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
-  let openId = null;
+  // One set of details is open at a time: in a Shortlist card (openAt 'card') or a Watching row ('row').
+  let openId = null, openAt = 'card';
   models.forEach(m => {
     m.bell = button('bell', 'bell:' + m.id, '', () => {
       if (dbState !== 'ok') return;
-      openId = openId === m.id ? null : m.id;
+      openId = openId === m.id && openAt === 'card' ? null : m.id;
+      openAt = 'card';
       render();
       if (openId && cur) cur.w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
@@ -1198,14 +1276,14 @@
       const b = m.bell, on = !!doc(m.id);
       b.disabled = dbState !== 'ok';
       b.setAttribute('aria-pressed', on);
-      b.setAttribute('aria-expanded', openId === m.id);
+      b.setAttribute('aria-expanded', openId === m.id && openAt === 'card');
       const label = dbState === 'none' ? 'Watching needs the page’s database' : dbState === 'wait' ? 'Watching is loading'
         : (on ? 'Watching ' : 'Watch ') + m.name;
       b.title = label; b.setAttribute('aria-label', label);
     });
   }
 
-  /* ---- Details: at the bottom of the card. Built again on each render; target and switch
+  /* ---- Details: at the bottom of the card, or under the Watching row. Built again on each render; target and switch
      changes are painted in place, so a drag or a run of taps keeps its element. ---- */
   let cur = null, dragging = null, later = false;
   function chart(m) {
@@ -1219,7 +1297,7 @@
     const series = el('g'), clip = el('rect', { x: -4, width: PW + 8, height: H }), tl = el('line', { class: 'tl', x1: 0, x2: PW });
     const tt = el('text', { class: 'tt', x: PW + 16 }), hd = el('circle', { class: 'hd', cx: PW, r: 8 });
     // Only this handle drags the target: the chart itself scrolls like the rest of the page.
-    const hit = el('circle', { class: 'hit', cx: PW, r: 22, tabindex: 0, role: 'slider', 'aria-label': 'Price target' });
+    const hit = el('circle', { class: 'hit', cx: PW, r: 22, tabindex: 0, role: 'slider', 'aria-label': 'Price target', 'data-wkey': 'target:' + m.id });
     const cid = 'wc-' + m.id, cp = el('clipPath', { id: cid }), defs = el('defs');
     cp.append(clip); defs.append(cp);
     const a0 = el('text', { class: 'ax', x: 0, y: H - 4 }), a1 = el('text', { class: 'ax', x: PW, y: H - 4, 'text-anchor': 'end' });
@@ -1344,9 +1422,10 @@
   function details() {
     if (cur) cur.w.remove();
     cur = null;
-    if (dbState !== 'ok' || !models.has(openId)) { openId = null; return; }
+    const host = openAt === 'row' ? rowSlots.get(openId) : models.has(openId) && models.get(openId).card;
+    if (dbState !== 'ok' || !models.has(openId) || !host) { openId = null; return; }
     cur = build(models.get(openId));
-    models.get(openId).card.append(cur.w);
+    host.append(cur.w);
     paint();
   }
 
@@ -1374,7 +1453,7 @@
     if (x.m) {
       // A tap opens its report at the card, with the details open.
       c.href = '#' + x.id; c.dataset.wkey = 'card:' + x.id;
-      c.addEventListener('click', () => { openId = x.id; render(); });
+      c.addEventListener('click', () => { openId = x.id; openAt = 'card'; render(); });
     }
     c.setAttribute('aria-label', [x.name, latestText, go || 'target ' + money(x.d.target)].join(', '));
     c.append(ring(!x.last ? 0 : there ? 1 : x.d.target / x.last.price), make('span', 'n', x.name), make('span', 'l num', latestText),
@@ -1398,23 +1477,89 @@
       strip.append(n);
     });
   }
-  // The Watching rows, last check and alerts come with the checks collection.
-  function drawView(list) {
-    const p = make('p', '', dbState === 'none' ? needs : dbState === 'wait' ? (waitNote || 'Loading watched models…')
-      : !list.length ? 'Nothing watched yet. Tap the bell on a Shortlist card.' : list.length + (list.length === 1 ? ' model' : ' models') + ' watched');
-    view.replaceChildren(make('h2', '', 'Watching'), p);
+  /* ---- Watching view: title and last check, one row per watched model, then the last alerts
+     sent. Rows keep their element between draws, so details open under one stay put. ---- */
+  const NS = 'http://www.w3.org/2000/svg', svgEl = (tag, attrs) => {
+    const e = document.createElementNS(NS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+    return e;
+  };
+  function spark(m, target) {   // the 12-month line, target dashed
+    const W = 120, H = 36, svg = svgEl('svg', { class: 'spark', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const v = [...m.prices.map(p => p.price), target], lo = Math.min(...v), hi = Math.max(...v), x0 = Date.parse(since), span = Date.parse(today) - x0 || 1;
+    const Y = p => (3 + (hi === lo ? 0.5 : (hi - p) / (hi - lo)) * (H - 6)).toFixed(1);
+    svg.append(svgEl('line', { class: 'st', x1: 0, x2: W, y1: Y(target), y2: Y(target) }));
+    const pts = m.prices.map(p => ((Date.parse(p.date) - x0) / span * W).toFixed(1) + ',' + Y(p.price));
+    if (pts.length > 1) svg.append(svgEl('polyline', { class: 'sl', points: pts.join(' ') }));
+    return svg;
   }
+  // The model's latest check day, if it was today and found no verified price.
+  const missed = id => { const c = checks.get(id), d = c && c.days[c.days.length - 1]; return !!d && d.date === today && !d.best; };
+  const rowSlots = new Map(), rows = make('ul', 'wrows'), head = make('p'), sent = make('div', 'sent');
+  function wrow(x) {
+    let li = rowSlots.get(x.id);
+    if (!li) rowSlots.set(x.id, li = make('li', 'wr'));
+    const b = make(x.m ? 'button' : 'div', 'wrow'), info = make('span', 'wi'), fig = make('span', 'wf num');
+    info.append(make('span', 'wn', x.name));
+    const sub = make('span', 'ws num');
+    if (x.m && missed(x.id)) sub.append(make('span', 'miss', 'Couldn’t check today'), ' · ');
+    sub.append((x.last && x.last.store ? x.last.store + ' · ' : '') + 'target ' + money(x.d.target));
+    info.append(sub);
+    const there = x.last && x.last.price <= x.d.target;
+    fig.append(make('b', '', x.last ? money(x.last.price) : 'No price yet'),
+      make('span', there ? 'at' : '', !x.last ? '' : there ? 'At target' : Math.max(1, Math.round(x.gap * 100)) + '% away'));
+    b.append(info, x.m ? spark(x.m, x.d.target) : make('span'), fig);
+    if (x.m) {
+      b.type = 'button'; b.dataset.wkey = 'row:' + x.id;
+      b.setAttribute('aria-expanded', openId === x.id && openAt === 'row');
+      b.addEventListener('click', () => {
+        openId = openId === x.id && openAt === 'row' ? null : x.id;
+        openAt = 'row';
+        render();
+      });
+    }
+    li.classList.toggle('open', openId === x.id && openAt === 'row');
+    const old = li.querySelector(':scope > .wrow');
+    if (old) old.replaceWith(b); else li.prepend(b);
+    return li;
+  }
+  function drawView(list) {
+    if (!view.childNodes.length) view.append(make('h2', '', 'Watching'), head, rows, sent);
+    const times = [...checks.values()].map(c => Date.parse(c.checked)).filter(t => t > 0), lastCheck = times.length ? Math.max(...times) : 0;
+    head.textContent = dbState === 'none' ? needs : dbState === 'wait' ? (waitNote || 'Loading watched models…')
+      : !list.length ? 'Nothing watched yet. Tap the bell on a Shortlist card.'
+      : lastCheck ? 'Last check ' + new Date(lastCheck).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'No check yet';
+    const want = dbState === 'ok' ? list.map(wrow) : [];
+    [...rowSlots.keys()].forEach(id => { if (!want.includes(rowSlots.get(id))) rowSlots.delete(id); });
+    if (want.length !== rows.children.length || want.some((li, i) => rows.children[i] !== li)) rows.replaceChildren(...want);
+    // The last alerts sent, newest first.
+    const all = [];
+    checks.forEach(c => c.days.forEach(d => d.alerts.forEach(a => { if (a.pushed) all.push(a); })));
+    all.sort((a, b) => (b.at || b.date) < (a.at || a.date) ? -1 : 1);
+    sent.replaceChildren();
+    if (dbState !== 'ok' || !list.length) return;
+    const ul = make('ul');
+    all.slice(0, 5).forEach(a => {
+      const li = make('li');
+      li.append(make('span', 'd num', short(a.date, { month: 'short', day: 'numeric' })), make('span', '', a.text));
+      ul.append(li);
+    });
+    sent.append(make('div', 'eyebrow', 'Last alerts'), all.length ? ul : make('p', '', 'No alerts sent yet'));
+  }
+  // Redrawing can drop the keyboard focus: put it back on the control with the same key.
+  function refocus(had) {
+    const active = document.activeElement;
+    if (!had || (active && active !== document.body)) return;
+    const e = [...document.querySelectorAll('[data-wkey]')].find(x => x.dataset.wkey === had && !x.disabled);
+    if (e) e.focus({ preventScroll: true });
+  }
+  const focused = () => document.activeElement && document.activeElement.dataset && document.activeElement.dataset.wkey;
 
   function render() {
     if (dragging) { later = true; return; }
-    const had = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.wkey;
-    const list = watched();
-    bells(); details(); drawStrip(list); drawView(list);
-    const active = document.activeElement;
-    if (had && (!active || active === document.body)) {
-      const e = [...document.querySelectorAll('[data-wkey]')].find(x => x.dataset.wkey === had && !x.disabled);
-      if (e) e.focus({ preventScroll: true });
-    }
+    const had = focused(), list = watched();
+    bells(); drawStrip(list); drawView(list); details();
+    refocus(had);
   }
 
   /* ---- Reading what was saved ---- */
@@ -1425,7 +1570,7 @@
   }, 10000);
   function lost() {
     clearTimeout(slow);
-    dbState = 'none'; server = new Map(); pending.clear();
+    dbState = 'none'; server = new Map(); pending.clear(); checks = new Map(); checksText = ''; merge();
     render();
   }
   function read(snap) {
@@ -1443,6 +1588,37 @@
     server = next; dbState = 'ok';
     if (!same) render();
   }
+  /* checks, as the daily check writes it (see the comment above the Watching view). The best price
+     of a day is its lowest verified store price, worked out here, never taken from the document. */
+  let checksText = '';
+  function readChecks(snap) {
+    if (snap.metadata.fromCache) return;
+    const next = new Map(), arr = v => Array.isArray(v) ? v : [];
+    snap.docs.forEach(doc => {
+      const v = doc.data() || {}, days = [];
+      arr(v.days).forEach(day => {
+        if (!day || !/^\d{4}-\d\d-\d\d$/.test(day.date) || day.date < since) return;
+        let best = null;
+        arr(day.prices).forEach(p => {
+          if (p && p.verified === true && typeof p.price === 'number' && p.price > 0 && (!best || p.price < best.price))
+            best = { date: day.date, price: p.price, store: String(p.store || ''), url: String(p.url || '') };
+        });
+        const alerts = arr(day.alerts).filter(a => a && typeof a.text === 'string')
+          .map(a => ({ date: day.date, text: a.text, pushed: a.pushed === true, at: String(a.pushedAt || '') }));
+        days.push({ date: day.date, best, alerts });
+      });
+      days.sort((a, b) => a.date < b.date ? -1 : 1);
+      next.set(doc.id, { checked: String(v.checked || ''), days });
+    });
+    const text = JSON.stringify([...next].sort());
+    if (text === checksText) return;
+    checksText = text; checks = next;
+    merge(); render();
+  }
+  function noChecks() {   // watching still works; only the check results are missing
+    checksText = ''; checks = new Map();
+    merge(); render();
+  }
 
   render();
   (async () => {
@@ -1450,6 +1626,7 @@
     if (!db) return lost();
     col = db.collection('watch');
     col.onSnapshot(read, lost);
+    db.collection('checks').onSnapshot(readChecks, noChecks);
   })().catch(lost);
 })();
 </script>
