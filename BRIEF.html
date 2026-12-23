@@ -106,7 +106,7 @@
 
 <h2>The report</h2>
 <p>One page, readable on a phone: the Reports | Watching switch, the row of watched models, a search box, the contents list, then one open report. The newest report opens first; picking another in the list opens that one instead. Search looks through the whole text of every report and narrows the list to those that contain it.</p>
-<p>Each Shortlist card has an id, its report's id plus <code>-p</code> and its place (<code>2026-01-01-item-p1</code>), and carries the prices it found for that model over the last 12 months, each with its date and source, for the Watching chart. A recheck adds to them.</p>
+<p>Each Shortlist card has an id, its report's id plus <code>-p</code> and its place (<code>2026-01-01-item-p1</code>), and carries the prices it found for that model over the last 12 months, verified store prices and a tracker's dated prices, each with its date and source, for the price charts and the default price target. A recheck adds to them.</p>
 <p>Each report has these parts, in order, as cards of figures and short phrases, never a sentence where a number or a few words will do:</p>
 <ol>
   <li><b>Answer.</b> The top pick, why in a phrase, three figures (price and store, saving against the usual price, buy now or wait) and a Buy button.</li>
@@ -133,16 +133,16 @@
 </table>
 
 <h3>Watching</h3>
-<p>A Reports | Watching switch under the header changes what the page shows. Watching holds the models you are waiting on a price for. Every price chart covers the last 12 months: dated prices from the report and from each morning's check, drawn as a line.</p>
+<p>A Reports | Watching switch under the header changes what the page shows. Watching holds the models you are waiting on a price for. Every price chart covers the last 12 months: each day's best price, from the report's dated prices and each morning's check, drawn as a step line, since a price holds until it changes. A model's latest price is the best price on the latest day its chart has. From the daily check only verified prices count.</p>
 <table>
   <thead><tr><th>Part</th><th>Works like this</th></tr></thead>
   <tbody>
-    <tr><td>Bell</td><td>On each Shortlist card. It opens that model's details in place, at the bottom of the card, with the price target filled in: the lowest price of the last 12 months, or today's when there is no other. "Watch at $X" starts watching. The bell is filled while the model is watched</td></tr>
+    <tr><td>Bell</td><td>On each Shortlist card. It opens that model's details in place, at the bottom of the card, with the price target filled in: the lowest price on its chart. "Watch at $X" starts watching. The bell is filled while the model is watched</td></tr>
     <tr><td>Row of cards</td><td>Top of Reports, above search: one card per watched model, closest to its target first, swiping sideways. Each: a ring that fills as the latest price nears the target (full, with a check mark, at or under it), short name, latest price, "$X to go" or "At target". See All opens Watching. With nothing watched, one card says to tap a bell</td></tr>
     <tr><td>Watching</td><td>Title and the time of the last check; one row per watched model, closest to its target first: short name, store of the latest best price and the target, the 12-month price line with the target dashed, latest price and how far above the target ("9% away", "At target"). Then the last alerts sent. A tap on a row opens its details in place under it, as its own raised card set apart from the rows around it; another tap folds it. Only one is open at a time</td></tr>
     <tr><td>Details</td><td>The same in a card or a row: link to the store of the latest price, the chart with the target as a line and the prices under it shaded, a Price target with &minus; and + (steps of $0.50 under $100, $5 under $1,000, $25 above), the three alert switches, Open Report (opens the report and scrolls to it) and Stop Watching. Only the line's handle drags the target, so scrolling over the chart never changes it. With a mouse the handle drags at once; on a touch screen only after a press-and-hold of about 0.4 s, and it grows when picked up, so a quick swipe that starts on it still scrolls</td></tr>
-    <tr><td>Alerts</td><td>Each a switch per model, all on to start. Price drops: the best verified price is lower than the day before. Getting close: it comes within 20% above the target, then within 10%. At price target: it is at or under the target. Getting close and At price target fire once each time the price comes into their band from above</td></tr>
-    <tr><td>Remembered</td><td>One document per watched model in the page's <code>db</code>, collection <code>watch</code>, named by its card's id: report id, model, price target, switches, start date. Stop Watching deletes it. The daily check writes collection <code>checks</code>, same names: each day's prices per store, verified or not, with seller, link and time, and that day's alerts and whether they were pushed; it keeps 12 months. Its shape, how the daily check works out alerts and how the notifier marks them pushed are in the comments of <code>templates/page.html</code>. The page reads both when it opens, so nothing needs a publish. A change that fails to save is undone and a line says so</td></tr>
+    <tr><td>Alerts</td><td>Each a switch per model, all on to start. Price drops: today's best verified price is lower than the best of the latest earlier day that has one (yesterday, unless a check was missed). Getting close: it comes within 20% above the target, then within 10%. At price target: it is at or under the target. Getting close and At price target fire once each time the price comes into their band from above</td></tr>
+    <tr><td>Remembered</td><td>One document per watched model in the page's <code>db</code>, collection <code>watch</code>, named by its card's id: report id, model, price target, switches, start date. Stop Watching deletes it. The daily check writes collection <code>checks</code>, same names: the time of the last check, price rows, and alerts with their dates and whether they were pushed. A price row is one price at one store, with seller, link, verified or not, and the first and last day it was seen. A check that finds the same price at that store moves the row's last day to today, across any days missed, and takes the latest seller and link; a different price, or the same price now verified or no longer verified, starts a new row. A store that couldn't be read leaves its rows alone. A store read with no price for the model (not carried, out of stock, listing gone) ends its latest row, so the next price found there starts a new row, even the same price. A day's best price is the lowest verified price among the rows that cover that day, taking from each store only its latest row that covers it. Each write drops rows whose last day, and alerts whose date, is more than 12 months ago. No <code>checks</code> were saved before this shape, so nothing is converted. The shape, how the daily check works out alerts and how the notifier marks them pushed are in the comments of <code>templates/page.html</code>. The page reads both when it opens, so nothing needs a publish. A change that fails to save is undone and a line says so</td></tr>
     <tr><td>Without <code>db</code></td><td>Watching, the row of cards and the bells show that watching needs the page's database, and nothing else changes</td></tr>
   </tbody>
 </table>
@@ -152,8 +152,8 @@
 <ol>
   <li><b>Read.</b> The <code>watch</code> collection from the page's <code>db</code>. With nothing watched it stops.</li>
   <li><b>Prices.</b> For each watched model, today's price at the general stores, Costco.ca and every store in its report's Where to buy, by the same rules and the same Chrome, Lupa, <code>WebFetch</code> order as a find.</li>
-  <li><b>Save.</b> The day's results go into <code>checks</code>. A model with no verified price today shows "Couldn't check today" in Watching.</li>
-  <li><b>Alert.</b> Only verified prices count. Each alert the day brings is saved with that day's results in <code>checks</code>: model, what it hit, best price, store, target, not yet pushed. The daily check sends nothing itself.</li>
+  <li><b>Save.</b> The day's results go into <code>checks</code>: a price unchanged since the last check stretches its row to today, a changed one adds a row. A model with no verified price today shows "Couldn't check today" in Watching.</li>
+  <li><b>Alert.</b> Only verified prices count. Each alert the day brings is saved in <code>checks</code> with its date: model, what it hit, best price, store, target, not yet pushed. The daily check sends nothing itself.</li>
   <li><b>Push.</b> The notifier, a cloud scheduled task in your Claude account, runs <code>notify &lt;page URL&gt;</code> at 7:30 and then every 3 hours until 19:30, so a check that ran late is still pushed. It reads <code>checks</code> from that page's <code>db</code>, and when there are alerts not yet pushed sends one push through the Claude app, such as "ESR Classic Hybrid hit $32: $31.49 at ESR (+1 more)", then marks them pushed. Nothing new: it sends nothing. It runs in the cloud with no Chrome and never checks prices.</li>
 </ol>
 
@@ -177,7 +177,7 @@
     <tr><td><code>recheck &lt;report&gt;</code></td><td>Refreshes that report's prices, price history and check time in place, publishes and sends the link. It never picks a deleted report unless you say so</td></tr>
     <tr><td>A change to the report just delivered</td><td>Runs again from the longlist with the changed needs and replaces that report in place. Any other request is a new find</td></tr>
     <tr><td><code>watch</code></td><td>Runs the daily check. The schedule says it every morning; you can say it too</td></tr>
-    <tr><td><code>notify &lt;page URL&gt;</code></td><td>Pushes the alerts not yet pushed, as in "The daily check". The notifier's whole prompt, with the page's claude.ai URL, which lives only there and in <code>reports/page.html</code>, never in this public repo</td></tr>
+    <tr><td><code>notify &lt;page URL&gt;</code></td><td>Pushes the alerts not yet pushed, as in "The daily check". The notifier's whole prompt. The page's claude.ai URL lives only there and in <code>reports/page.html</code>, never in this public repo</td></tr>
     <tr><td><code>reports</code></td><td>Lists past reports, except deleted ones: date, item, top pick; and the link. If <code>db</code> can't be read, it lists all and says so</td></tr>
   </tbody>
 </table>
@@ -186,14 +186,21 @@
 <table>
   <thead><tr><th>Path</th><th>Holds</th></tr></thead>
   <tbody>
-    <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives the Chrome, Lupa, push and daily check setup below</td></tr>
+    <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives each setup step below</td></tr>
     <tr><td><code>templates/page.html</code></td><td>The page with one placeholder report, and the script that runs the contents list and Watching</td></tr>
     <tr><td><code>reports/</code></td><td><code>page.html</code>, the local copy of the page. Not committed</td></tr>
     <tr><td><code>.gitignore</code></td><td><code>reports/</code>, <code>.claude/settings.local.json</code></td></tr>
     <tr><td><code>.claude/</code></td><td><code>settings.json</code> allowing exactly the Session tools above; <code>agents/checker.md</code></td></tr>
   </tbody>
 </table>
-<p>No code beyond that inline script. Needs Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it, plus the Lupa MCP server connected to Claude Code for sites Chrome can't read, the Claude app on your phone signed in to the same account with "Push when Claude decides" on in <code>/config</code>, the notifier (made once with Claude Code's <code>/schedule</code>: this repo, prompt <code>notify &lt;page URL&gt;</code> with the URL from <code>reports/page.html</code>, allowed tools as under "Who does what"), and the daily check's scheduled task, set up with PowerShell's <code>Register-ScheduledTask</code> (daily 7:00, start when available, working folder this repo). <code>README.md</code> says all of them.</p>
+<p>No code beyond that inline script. Needs:</p>
+<ol>
+  <li>Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it.</li>
+  <li>The Lupa MCP server connected to Claude Code, for sites Chrome can't read.</li>
+  <li>The Claude app on your phone, signed in to the same account, with its notifications allowed, and "Push when Claude decides" turned on in Claude Code's <code>/config</code> (saved to your account).</li>
+  <li>The notifier, made once with Claude Code's <code>/schedule</code>: this repo, prompt <code>notify &lt;page URL&gt;</code> with the URL from <code>reports/page.html</code>, allowed tools as under "Who does what", its cron in your own time zone (<code>CRON_TZ=</code>) so the times hold through clock changes.</li>
+  <li>The daily check's scheduled task, set up with PowerShell's <code>Register-ScheduledTask</code>: daily 7:00, start when available, working folder this repo.</li>
+</ol>
 
 <h2>Rules for the repo</h2>
 <table>
