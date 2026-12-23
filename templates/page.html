@@ -11,9 +11,9 @@
   shows; another opens from its contents row (the URL hash; without the script, CSS :target).
   The page must have the db capability declared ({"db": {}}, default rules) before the first
   publish that has this script, and keep it at every publish. The script saves the reader's
-  groups and deletes there; publishing never writes them.
+  groups, deletes and watched models there; publishing never writes them.
   Shell = everything except the <article>s and the contents rows: head, styles, script, header,
-  search box, contents list. When this file's shell differs from reports/page.html's, the next
+  Reports | Watching switch, row of cards, search box, contents list, Watching view. When this file's shell differs from reports/page.html's, the next
   find or recheck rebuilds reports/page.html from this file, keeping every <article>, every
   contents row and the artifact-url meta, and giving a data-kind to any row without one and an id
   to any Shortlist card without one (see Shortlist). A card without data-prices gets none: its
@@ -222,6 +222,82 @@
   .sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 20px 32px; font-size: 14px; }
   .sources ul { margin: 8px 0 0; display: grid; gap: 4px; }
 
+  /* Watching. Everything here is drawn by the script; without it none of it shows. */
+  html:not(.js) .switch, html:not(.js) .strip, html:not(.js) .watching { display: none; }
+  .js[data-view="watching"] main > :not(.switch, .watching, footer), .js:not([data-view="watching"]) .watching { display: none; }
+  .switch { display: flex; width: max-content; margin: 24px 0 0; padding: 3px; border-radius: 10px; background: var(--fill); }
+  .switch button { min-height: 36px; padding: 0 18px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: 600 14px/1 var(--sans); cursor: pointer; }
+  .switch [aria-pressed="true"] { background: var(--tile); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+  .switch button:focus-visible, .w :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .strip { margin: 20px 0 0; }
+  .strip .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .strip .all { border: 0; background: none; padding: 6px 0; color: var(--accent); font: 600 14px/1 var(--sans); cursor: pointer; }
+  .cards { display: flex; gap: 10px; margin: 8px 0 0; padding-bottom: 6px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+  .cards > * { flex: none; scroll-snap-align: start; width: 220px; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--tile); color: var(--fg); }
+  .cards a:hover { text-decoration: none; background: var(--accent-soft); }
+  .cards .only { width: auto; max-width: 100%; display: block; color: var(--muted); font-size: 14px; }
+  .ring { grid-row: 1 / 4; width: 44px; height: 44px; }
+  .ring circle { fill: none; stroke-width: 4; }
+  .ring .bg { stroke: var(--line); }
+  .ring .fg { stroke: var(--accent); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .ring path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .cards .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cards .l { font-size: 15px; }
+  .cards .g { font-size: 12px; color: var(--muted); }
+  .cards .g.at { color: var(--accent); font-weight: 600; }
+  .wnote { margin: 8px 0 0; color: var(--warn); font-size: 13px; }
+  .watching { padding-block: 40px 0; }
+  .watching h2 { margin: 0; font: 600 clamp(28px, 5vw, 40px)/1.1 var(--display); letter-spacing: -0.02em; color: var(--fg); }
+  .watching p { margin: 8px 0 0; color: var(--muted); }
+
+  /* Bell and details */
+  .pick { position: relative; }
+  .bell { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+  .bell svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .bell[aria-pressed="true"] { color: var(--accent); }
+  .bell[aria-pressed="true"] svg { fill: currentColor; }
+  .bell[aria-expanded="true"] { background: var(--accent-soft); }
+  .bell:disabled { opacity: 0.35; cursor: default; }
+  .bell:focus-visible { outline: 2px solid var(--accent); }
+  .w { margin: 18px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .w .at { color: var(--muted); }
+  .w .at a { color: var(--fg); font-weight: 600; }
+  .chart { position: relative; margin: 10px 0 0; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .pl { fill: none; stroke: var(--fg); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .pt { fill: var(--fg); }
+  .chart .under { fill: var(--accent-soft); }
+  .chart .tl { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .chart .hd { fill: var(--accent); stroke: var(--tile); stroke-width: 2; pointer-events: none; }
+  .chart svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .chart .hit { fill: transparent; cursor: ns-resize; -webkit-tap-highlight-color: transparent; }
+  .chart .hd { transform-box: fill-box; transform-origin: center; transition: transform 0.12s; }
+  .chart.picked .hd { transform: scale(1.5); stroke: var(--accent-soft); stroke-width: 3; }
+  .chart .hit:focus { outline: none; }
+  .chart .hit:focus-visible + .hd { stroke: var(--fg); }
+  .chart .tt { fill: var(--accent); font: 600 11px var(--sans); }
+  .chart .ax { fill: var(--muted); font: 11px var(--sans); }
+  .dragging-target, .dragging-target * { cursor: ns-resize !important; -webkit-user-select: none; user-select: none; }
+  .tgt { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
+  .tgt > span:first-child { flex: 1; color: var(--muted); white-space: nowrap; }
+  .tgt b { min-width: 4.5em; text-align: center; font: 600 17px/1 var(--display); color: var(--fg); }
+  .tgt button, .wbtns button, .wbtns a { min-height: 40px; border: 0; border-radius: 8px; background: var(--fill); color: var(--fg); font: 600 14px/1 var(--sans); cursor: pointer; }
+  .tgt button { width: 44px; font-size: 20px; }
+  .tgt button:disabled { opacity: 0.35; cursor: default; }
+  .sws { margin: 12px 0 0; }
+  .sws label { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .sws input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: var(--line); cursor: pointer; transition: background 0.15s; }
+  .sws input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 0.15s; }
+  .sws input:checked { background: var(--accent); }
+  .sws input:checked::after { transform: translateX(16px); }
+  .wbtns { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
+  .wbtns button, .wbtns a { flex: 1; padding: 0 16px; }
+  .wbtns a { display: grid; place-items: center; min-height: 40px; border-radius: 8px; background: var(--fill); color: var(--fg); font: 600 14px/1 var(--sans); }
+  .wbtns a:hover { text-decoration: none; }
+  .wbtns .go { background: var(--accent); color: var(--on-accent); }
+  .wbtns .go:disabled { opacity: 0.5; cursor: default; }
+  .wbtns .stop { color: var(--warn); }
+
   footer { margin: 88px 0 0; padding-block: 20px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center; }
 </style>
 </head>
@@ -240,6 +316,16 @@
 <div class="stripe"></div>
 
 <main class="wrap">
+
+  <!--
+    Reports | Watching switch, the row of watched-model cards, and (after the contents list and
+    reports) the Watching view. Leave these empty: the script fills them from the Shortlist cards
+    and the page's db. Watched models: collection "watch", one document per Shortlist card id:
+    { report: <report id>, model: <h3 text>, target: <CAD>, drops: bool, close: bool,
+      atTarget: bool, start: "YYYY-MM-DD" }. The page writes it; the daily check reads it.
+  -->
+  <div class="switch" role="group" aria-label="View"><button type="button" data-view="reports" aria-pressed="true">Reports</button><button type="button" data-view="watching" aria-pressed="false">Watching</button></div>
+  <section class="strip" aria-label="Watched models"></section>
 
   <!--
     Search box, then the contents list: one <li> per report, newest first by the date of the
@@ -527,12 +613,15 @@
   </article>
   <!-- ===== End report ===== -->
 
+  <section class="watching" id="watching" aria-label="Watching"></section>
+
   <footer>Prices in CAD, as checked. Never signs in. Never buys.</footer>
 </main>
 
 <!--
-  The contents list: grouping, drag, delete, search, and which report is open. The rules are "The
-  contents list" in BRIEF.html; the comments below record only what it leaves open.
+  Two parts. The contents list: grouping, drag, delete, search, and which report is open. Then
+  Watching: the switch, bells, details and the row of cards. The rules are "The contents list" and
+  "Watching" in BRIEF.html; the comments below record only what they leave open.
 -->
 <script>
 (function () {
@@ -953,6 +1042,413 @@
     const db = await window.claude.use('db');
     if (!db) return lost();
     col = db.collection('reports');
+    col.onSnapshot(read, lost);
+  })().catch(lost);
+})();
+
+/* Watching: the Reports | Watching switch, the bell and details on each Shortlist card, and the row
+   of cards. The rules are "Watching" in BRIEF.html; the comments below record only what it leaves
+   open. Saved in the page's db, collection "watch" (fields: see the comment above the switch). */
+(function () {
+  const sw = document.querySelector('.switch'), strip = document.querySelector('.strip'), view = document.getElementById('watching');
+  if (!sw || !strip || !view) return;
+  const root = document.documentElement;
+  root.classList.add('js');
+  const make = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const button = (cls, key, text, run) => {
+    const b = make('button', cls, text);
+    b.type = 'button'; b.dataset.wkey = key;
+    b.addEventListener('click', run);
+    return b;
+  };
+  const link = (url, text) => {   // only https links from the page's own data
+    if (!/^https:\/\//.test(url || '')) return make('b', '', text);
+    const a = make('a', '', text);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    return a;
+  };
+  const cents = n => Math.round(n * 100) / 100;
+  const money = n => '$' + cents(n).toLocaleString('en-CA', cents(n) % 1 ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
+  const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const today = iso(new Date()), since = iso(new Date(Date.now() - 365 * 864e5));
+  const short = (d, o) => new Date(Date.parse(d)).toLocaleDateString('en-CA', { timeZone: 'UTC', ...o });
+
+  // Target steps: $0.50 under $100, $5 under $1,000, $25 above.
+  const step = v => v < 100 ? 0.5 : v < 1000 ? 5 : 25;
+  const up = t => { const s = step(t); return cents((Math.floor(t / s + 1e-9) + 1) * s); };
+  const down = t => { const s = step(t - 1e-9); return Math.max(0.5, cents((Math.ceil(t / s - 1e-9) - 1) * s)); };
+  const snap = v => Math.max(0.5, cents(Math.round(v / step(v)) * step(v)));
+
+  /* One model per Shortlist card with an id. Its prices: data-prices from the last 12 months, one
+     per day (the lowest that day), oldest first. */
+  const models = new Map();
+  document.querySelectorAll('.report .pick[id]').forEach(card => {
+    let raw = [];
+    try { raw = JSON.parse(card.dataset.prices || '[]'); } catch (e) {}
+    const byDay = new Map();
+    (Array.isArray(raw) ? raw : []).forEach(p => {
+      if (!p || !/^\d{4}-\d\d-\d\d$/.test(p.date) || p.date < since || typeof p.price !== 'number' || !(p.price > 0)) return;
+      const was = byDay.get(p.date);
+      if (!was || p.price < was.price) byDay.set(p.date, { date: p.date, price: p.price, store: String(p.store || ''), url: String(p.url || '') });
+    });
+    const h = card.querySelector('h3');
+    models.set(card.id, { id: card.id, card, report: card.closest('.report').id,
+      name: h ? h.textContent.replace(/\s+/g, ' ').trim() : card.id,
+      prices: [...byDay.values()].sort((a, b) => a.date < b.date ? -1 : 1) });
+  });
+  const latest = m => m && m.prices.length ? m.prices[m.prices.length - 1] : null;
+  const lowest = m => m && m.prices.length ? Math.min(...m.prices.map(p => p.price)) : 0;
+
+  /* Saved: `server` is what db last confirmed, `pending` a change not yet confirmed (null = stop
+     watching), shown before it is. `drafts` hold the target and switches of a model not watched. */
+  let col = null, dbState = 'wait', waitNote = '', server = new Map();
+  const pending = new Map(), timers = new Map(), chains = new Map(), notes = new Map(), drafts = new Map();
+  const doc = id => pending.has(id) ? pending.get(id) : server.get(id) || null;
+  const draft = id => {
+    if (!drafts.has(id)) drafts.set(id, { target: lowest(models.get(id)), drops: true, close: true, atTarget: true });
+    return drafts.get(id);
+  };
+  const now = id => doc(id) || draft(id);
+
+  async function write(id, d) {
+    const go = () => { const ref = col.doc(id); return d ? ref.set({ ...d }) : ref.delete(); };
+    try { await go(); } catch (e) {
+      if (!e || e.code !== 'unavailable') throw e;
+      await new Promise(r => setTimeout(r, 300 + Math.random() * 500));
+      await go();
+    }
+  }
+  // Writes the pending change after `delay` ms, one write at a time per model. A failure undoes it.
+  function flush(id, delay) {
+    clearTimeout(timers.get(id));
+    timers.set(id, setTimeout(() => {
+      timers.delete(id);
+      if (!pending.has(id)) return;
+      const want = pending.get(id);
+      chains.set(id, (chains.get(id) || Promise.resolve()).then(() => write(id, want)).then(() => {
+        if (want) server.set(id, want); else server.delete(id);
+        if (pending.get(id) === want) pending.delete(id);
+      }, () => {
+        if (pending.get(id) !== want) return;
+        pending.delete(id);
+        notes.set(id, 'That change couldn’t be saved, so it was undone.');
+        render();
+      }));
+    }, delay));
+  }
+  // A change to the target or a switch. delay null: shown only, saved later (while dragging).
+  function edit(id, patch, delay) {
+    notes.delete(id);
+    const d = doc(id);
+    if (d) { pending.set(id, { ...d, ...patch }); if (delay !== null) flush(id, delay); }
+    else drafts.set(id, { ...draft(id), ...patch });
+    paint();
+    // The row and Watching follow a watched model's target at once, whatever db's order of answers.
+    if (d && 'target' in patch) { if (dragging) later = true; else { const list = watched(); drawStrip(list); drawView(list); } }
+  }
+  function watch(id) {
+    const m = models.get(id), d = draft(id);
+    if (dbState !== 'ok' || !(d.target > 0)) return;
+    notes.delete(id);
+    pending.set(id, { report: m.report, model: m.name, target: d.target, drops: d.drops, close: d.close, atTarget: d.atTarget, start: today });
+    flush(id, 0);
+    render();
+  }
+  function unwatch(id) {
+    const d = doc(id);
+    if (dbState !== 'ok' || !d) return;
+    notes.delete(id);
+    drafts.set(id, { target: d.target, drops: d.drops, close: d.close, atTarget: d.atTarget });
+    pending.set(id, null);
+    flush(id, 0);
+    render();
+  }
+
+  /* ---- Switch ---- */
+  function setView(v) {
+    if ((root.dataset.view || 'reports') === v) return;
+    root.dataset.view = v;
+    sw.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+    if (v === 'watching') sw.scrollIntoView({ block: 'nearest' });
+  }
+  sw.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+  // Opening a report from anywhere shows Reports.
+  window.addEventListener('hashchange', () => setView('reports'));
+
+  /* ---- Bells ---- */
+  const bellSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
+  let openId = null;
+  models.forEach(m => {
+    m.bell = button('bell', 'bell:' + m.id, '', () => {
+      if (dbState !== 'ok') return;
+      openId = openId === m.id ? null : m.id;
+      render();
+      if (openId && cur) cur.w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    m.bell.innerHTML = bellSvg;
+    m.card.append(m.bell);
+  });
+  function bells() {
+    models.forEach(m => {
+      const b = m.bell, on = !!doc(m.id);
+      b.disabled = dbState !== 'ok';
+      b.setAttribute('aria-pressed', on);
+      b.setAttribute('aria-expanded', openId === m.id);
+      const label = dbState === 'none' ? 'Watching needs the page’s database' : dbState === 'wait' ? 'Watching is loading'
+        : (on ? 'Watching ' : 'Watch ') + m.name;
+      b.title = label; b.setAttribute('aria-label', label);
+    });
+  }
+
+  /* ---- Details: at the bottom of the card. Built again on each render; target and switch
+     changes are painted in place, so a drag or a run of taps keeps its element. ---- */
+  let cur = null, dragging = null, later = false;
+  function chart(m) {
+    const W = 320, H = 150, T = 12, PW = 262, PH = H - T - 24, x0 = Date.parse(since), span = Date.parse(today) - x0 || 1;
+    const NS = 'http://www.w3.org/2000/svg', el = (tag, attrs) => {
+      const e = document.createElementNS(NS, tag);
+      Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+      return e;
+    };
+    const box = make('div', 'chart'), svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img' });
+    const series = el('g'), clip = el('rect', { x: -4, width: PW + 8, height: H }), tl = el('line', { class: 'tl', x1: 0, x2: PW });
+    const tt = el('text', { class: 'tt', x: PW + 16 }), hd = el('circle', { class: 'hd', cx: PW, r: 8 });
+    // Only this handle drags the target: the chart itself scrolls like the rest of the page.
+    const hit = el('circle', { class: 'hit', cx: PW, r: 22, tabindex: 0, role: 'slider', 'aria-label': 'Price target' });
+    const cid = 'wc-' + m.id, cp = el('clipPath', { id: cid }), defs = el('defs');
+    cp.append(clip); defs.append(cp);
+    const a0 = el('text', { class: 'ax', x: 0, y: H - 4 }), a1 = el('text', { class: 'ax', x: PW, y: H - 4, 'text-anchor': 'end' });
+    a0.textContent = short(since, { month: 'short', year: 'numeric' }); a1.textContent = 'Today';
+    svg.append(defs, series, tl, a0, a1, tt, hit, hd);
+    box.append(svg);
+    svg.setAttribute('aria-label', m.prices.length ? '12-month prices: low ' + money(lowest(m)) + ', latest ' + money(latest(m).price) : 'No prices in the last 12 months');
+    let lo = 0, hi = 1;
+    const X = d => ((Date.parse(d) - x0) / span * PW).toFixed(1), Y = p => (T + (hi - p) / (hi - lo) * PH).toFixed(1);
+    function scale(t) {
+      const v = [...m.prices.map(p => p.price), t].filter(n => n > 0);
+      let mn = Math.min(...v), mx = Math.max(...v);
+      if (!v.length) mn = 0, mx = 100;
+      if (mx - mn < mx * 0.1) mn -= mx * 0.1, mx += mx * 0.1;
+      const pad = (mx - mn) * 0.15;
+      lo = Math.max(0, mn - pad); hi = mx + pad;
+      // Shaded: between the line and the target, where prices were under it.
+      const pts = m.prices.map(p => X(p.date) + ',' + Y(p.price));
+      series.replaceChildren();
+      if (pts.length > 1) series.append(
+        el('path', { class: 'under', 'clip-path': 'url(#' + cid + ')', d: 'M' + pts.join('L') + 'V0H' + X(m.prices[0].date) + 'Z' }),
+        el('polyline', { class: 'pl', points: pts.join(' ') }));
+      m.prices.forEach(p => series.append(el('circle', { class: 'pt', cx: X(p.date), cy: Y(p.price), r: 2.5 })));
+    }
+    function set(t) {
+      if (!dragging && (t < lo || t > hi || !series.childNodes.length && m.prices.length)) scale(t);
+      const y = Y(t);
+      clip.setAttribute('y', y); tl.setAttribute('y1', y); tl.setAttribute('y2', y);
+      tt.setAttribute('y', +y + 4); tt.textContent = money(t);
+      hd.setAttribute('cy', y); hit.setAttribute('cy', y);
+      hit.setAttribute('aria-valuenow', t); hit.setAttribute('aria-valuetext', money(t));
+    }
+    scale(now(m.id).target);
+    /* A mouse or pen drags at once. A finger drags only after a 0.4 s hold, so a swipe that starts
+       on the handle still scrolls; the handle grows when it is picked up. */
+    let hold = null;
+    const pick = id => {
+      dragging = { id, m };
+      box.classList.add('picked');
+      root.classList.add('dragging-target');
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+    };
+    const drop = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+    hit.addEventListener('pointerdown', e => {
+      if (e.button || dragging || hold) return;
+      if (e.pointerType !== 'touch') {
+        e.preventDefault();
+        try { hit.setPointerCapture(e.pointerId); } catch (err) {}
+        return pick(e.pointerId);
+      }
+      hold = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { const id = hold.id; hold = null; pick(id); }, 400) };
+    });
+    hit.addEventListener('pointermove', e => {
+      if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) drop();
+      if (!dragging || e.pointerId !== dragging.id) return;
+      const r = svg.getBoundingClientRect(), y = (e.clientY - r.top) * H / r.height;
+      const v = snap(Math.min(hi, Math.max(lo, hi - (y - T) / PH * (hi - lo))));
+      if (v !== now(m.id).target) edit(m.id, { target: v }, null);
+    });
+    // Once picked up, the page stays put while the finger moves.
+    hit.addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
+    hit.addEventListener('contextmenu', e => { if (dragging || hold) e.preventDefault(); });
+    const done = e => {
+      if (hold && e.pointerId === hold.id) drop();
+      if (!dragging || e.pointerId !== dragging.id) return;
+      dragging = null;
+      box.classList.remove('picked');
+      root.classList.remove('dragging-target');
+      if (doc(m.id)) flush(m.id, 0);
+      set(now(m.id).target);
+      if (later) { later = false; render(); }
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => hit.addEventListener(t, done));
+    hit.addEventListener('keydown', e => {
+      const t = now(m.id).target, k = e.key;
+      const v = k === 'ArrowUp' || k === 'ArrowRight' ? up(t) : k === 'ArrowDown' || k === 'ArrowLeft' ? down(t) : null;
+      if (v === null) return;
+      e.preventDefault();
+      edit(m.id, { target: v }, 700);
+    });
+    return { box, set };
+  }
+
+  function build(m) {
+    const id = m.id, w = make('div', 'w'), last = latest(m);
+    const at = make('p', 'at');
+    if (last) at.append('Latest ', link(last.url, money(last.price) + ' at ' + (last.store || 'store')), ' · ' + short(last.date, { month: 'short', day: 'numeric' }));
+    else at.textContent = 'No price in the last 12 months yet';
+    const ch = chart(m);
+    const tgt = make('div', 'tgt'), val = make('b', 'num');
+    const minus = button('', 'minus:' + id, '\u2212', () => edit(id, { target: down(now(id).target) }, 700));
+    const plus = button('', 'plus:' + id, '+', () => edit(id, { target: up(now(id).target) }, 700));
+    minus.setAttribute('aria-label', 'Lower the price target'); plus.setAttribute('aria-label', 'Raise the price target');
+    val.setAttribute('aria-live', 'polite');
+    tgt.append(make('span', '', 'Price target'), minus, val, plus);
+    const sws = make('div', 'sws'), boxes = {};
+    [['drops', 'Price drops'], ['close', 'Getting close'], ['atTarget', 'At price target']].forEach(([k, text]) => {
+      const l = make('label'), i = make('input');
+      i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.dataset.wkey = k + ':' + id;
+      i.addEventListener('change', () => edit(id, { [k]: i.checked }, 0));
+      l.append(make('span', '', text), i); sws.append(l); boxes[k] = i;
+    });
+    const btns = make('div', 'wbtns'), rep = make('a', '', 'Open Report');
+    let go = null;
+    rep.href = '#' + m.report; rep.dataset.wkey = 'report:' + id;   // the contents list opens it; the browser scrolls to it
+    btns.append(rep);
+    if (doc(id)) btns.append(button('stop', 'stop:' + id, 'Stop Watching', () => unwatch(id)));
+    else btns.append(go = button('go', 'watch:' + id, '', () => watch(id)));
+    w.append(at, ch.box, tgt, sws, btns);
+    if (notes.has(id)) { const n = make('p', 'wnote', notes.get(id)); n.setAttribute('role', 'status'); w.append(n); }
+    return { id, w, set: ch.set, val, minus, boxes, go };
+  }
+  function paint() {
+    if (!cur) return;
+    const s = now(cur.id);
+    cur.set(s.target);
+    cur.val.textContent = s.target > 0 ? money(s.target) : '—';
+    cur.minus.disabled = !(s.target > 0.5);
+    Object.entries(cur.boxes).forEach(([k, i]) => { i.checked = s[k] !== false; });
+    if (cur.go) { cur.go.textContent = s.target > 0 ? 'Watch at ' + money(s.target) : 'Set a target to watch'; cur.go.disabled = !(s.target > 0) || dbState !== 'ok'; }
+  }
+  function details() {
+    if (cur) cur.w.remove();
+    cur = null;
+    if (dbState !== 'ok' || !models.has(openId)) { openId = null; return; }
+    cur = build(models.get(openId));
+    models.get(openId).card.append(cur.w);
+    paint();
+  }
+
+  /* ---- Row of cards: watched models, closest to their target first ---- */
+  function watched() {
+    return [...new Set([...server.keys(), ...pending.keys()])].map(id => ({ id, d: doc(id), m: models.get(id) })).filter(x => x.d).map(x => {
+      x.last = latest(x.m);
+      x.gap = x.last ? (x.last.price - x.d.target) / x.d.target : Infinity;
+      x.name = x.m ? x.m.name : x.d.model || x.id;
+      return x;
+    }).sort((a, b) => a.gap - b.gap || (a.name < b.name ? -1 : 1));
+  }
+  function ring(frac) {
+    const C = 2 * Math.PI * 18, s = '<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="bg" cx="22" cy="22" r="18"/>' +
+      '<circle class="fg" cx="22" cy="22" r="18" stroke-dasharray="' + (frac * C).toFixed(1) + ' ' + C.toFixed(1) + '"/>' +
+      (frac >= 1 ? '<path d="M15 22.5l4.5 4.5 9-9"/>' : '') + '</svg>';
+    const t = document.createElement('template');
+    t.innerHTML = s;
+    return t.content.firstChild;
+  }
+  function card(x) {
+    const there = x.last && x.last.price <= x.d.target, c = make(x.m ? 'a' : 'div');
+    const latestText = x.last ? money(x.last.price) : 'No price yet';
+    const go = !x.last ? '' : there ? 'At target' : money(x.last.price - x.d.target) + ' to go';
+    if (x.m) {
+      // A tap opens its report at the card, with the details open.
+      c.href = '#' + x.id; c.dataset.wkey = 'card:' + x.id;
+      c.addEventListener('click', () => { openId = x.id; render(); });
+    }
+    c.setAttribute('aria-label', [x.name, latestText, go || 'target ' + money(x.d.target)].join(', '));
+    c.append(ring(!x.last ? 0 : there ? 1 : x.d.target / x.last.price), make('span', 'n', x.name), make('span', 'l num', latestText),
+      make('span', 'g num' + (there ? ' at' : ''), go || 'Target ' + money(x.d.target)));
+    return c;
+  }
+  const needs = 'Watching needs the page’s database, which isn’t available here.';
+  function drawStrip(list) {
+    const head = make('div', 'head'), cards = make('div', 'cards'), only = t => cards.append(make('p', 'only', t));
+    head.append(make('span', 'eyebrow', 'Watching'));
+    if (dbState === 'ok' && list.length) head.append(button('all', 'all', 'See All', () => setView('watching')));
+    if (dbState === 'none') only(needs);
+    else if (dbState === 'wait') only(waitNote || 'Loading watched models…');
+    else if (!list.length) only('Tap the bell on a Shortlist card to watch its price.');
+    else list.forEach(x => cards.append(card(x)));
+    strip.replaceChildren(head, cards);
+    // A failed save whose details aren't open says so here.
+    [...notes].filter(([id]) => id !== openId).slice(0, 1).forEach(([, t]) => {
+      const n = make('p', 'wnote', t);
+      n.setAttribute('role', 'status');
+      strip.append(n);
+    });
+  }
+  // The Watching rows, last check and alerts come with the checks collection.
+  function drawView(list) {
+    const p = make('p', '', dbState === 'none' ? needs : dbState === 'wait' ? (waitNote || 'Loading watched models…')
+      : !list.length ? 'Nothing watched yet. Tap the bell on a Shortlist card.' : list.length + (list.length === 1 ? ' model' : ' models') + ' watched');
+    view.replaceChildren(make('h2', '', 'Watching'), p);
+  }
+
+  function render() {
+    if (dragging) { later = true; return; }
+    const had = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.wkey;
+    const list = watched();
+    bells(); details(); drawStrip(list); drawView(list);
+    const active = document.activeElement;
+    if (had && (!active || active === document.body)) {
+      const e = [...document.querySelectorAll('[data-wkey]')].find(x => x.dataset.wkey === had && !x.disabled);
+      if (e) e.focus({ preventScroll: true });
+    }
+  }
+
+  /* ---- Reading what was saved ---- */
+  const slow = setTimeout(() => {
+    if (dbState !== 'wait') return;
+    waitNote = 'Watched models haven’t loaded yet.';
+    render();
+  }, 10000);
+  function lost() {
+    clearTimeout(slow);
+    dbState = 'none'; server = new Map(); pending.clear();
+    render();
+  }
+  function read(snap) {
+    if (snap.metadata.fromCache) return;   // may be out of date; the confirmed one follows
+    const next = new Map(), on = v => v !== false;
+    snap.docs.forEach(d => {
+      const v = d.data() || {};
+      if (typeof v.target !== 'number' || !(v.target > 0)) return;
+      next.set(d.id, { report: String(v.report || ''), model: String(v.model || ''), target: v.target,
+        drops: on(v.drops), close: on(v.close), atTarget: on(v.atTarget), start: String(v.start || '') });
+    });
+    const text = mp => JSON.stringify([...mp].sort());
+    const same = dbState === 'ok' && text(next) === text(server);
+    clearTimeout(slow);
+    server = next; dbState = 'ok';
+    if (!same) render();
+  }
+
+  render();
+  (async () => {
+    const db = await window.claude.use('db');
+    if (!db) return lost();
+    col = db.collection('watch');
     col.onSnapshot(read, lost);
   })().catch(lost);
 })();
