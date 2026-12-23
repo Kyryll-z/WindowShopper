@@ -15,7 +15,9 @@
   Shell = everything except the <article>s and the contents rows: head, styles, script, header,
   search box, contents list. When this file's shell differs from reports/page.html's, the next
   find or recheck rebuilds reports/page.html from this file, keeping every <article>, every
-  contents row and the artifact-url meta.
+  contents row and the artifact-url meta, and giving a data-kind to any row without one and an id
+  to any Shortlist card without one (see Shortlist). A card without data-prices gets none: its
+  chart has only what the daily check adds, until a recheck adds that day's prices.
   Look: each report opens on the top pick's name, three figures and a Buy button; everything
   below is cards of figures and short phrases, never a sentence where a number or a few words
   will do. This file is the look reference.
@@ -270,6 +272,7 @@
       the hero and pick-card figures that mirror them, and the prices in Left out.
       Prices use the current Where to buy rules, so add rows for any general store or Costco.ca the
       old report didn't check (price, Not carried or Couldn't read).
+      Add the recheck's verified prices to each Shortlist card's data-prices (see Shortlist).
       Change the top pick and Buy button only if the best place to buy changed. Owner ratings and
       owners' complaints stay as of the report date; a recheck refreshes prices and history only.
       Republish to the artifact URL.
@@ -393,11 +396,22 @@
       "Not sold in Canada"; never a Buy button for it. Its gap is "Not sold in Canada", plus a
       budget gap only when converted to CAD with the rate and date given (e.g. "≈+$0 CAD over
       budget · 0.00 on Mon D, YYYY").
+      Card id: the report's id plus -p and the card's place, 1 for the first (YYYY-MM-DD-item-p1).
+      Never changed, even if a change you ask for reorders the cards: the watch and checks
+      collections in the page's db are named by it. A new card takes the next unused number.
+      data-prices: the prices found for that model over the last 12 months, for the Watching chart,
+      as a JSON array, oldest first, in single quotes (write ' in a value as &#39;):
+      {"date": "YYYY-MM-DD", "price": 0.00 (CAD), "store": "<store or tracker name>", "url": "<page>"}.
+      Holds every verified store price from Where to buy on the day checked, and each dated price
+      the tracker shows over the last 12 months (its low and high with their dates, and any other
+      dated points it gives). Never Not verified prices or ones in another currency; [] when there
+      are none. A recheck appends its verified prices with its date and drops any older than
+      12 months; a change you ask for keeps a card's prices when the model stays.
     -->
     <section class="part" id="YYYY-MM-DD-item-picks">
       <div class="eyebrow">Shortlist</div>
       <div class="picks">
-        <div class="pick top">
+        <div class="pick top" id="YYYY-MM-DD-item-p1" data-prices='[{"date": "YYYY-MM-DD", "price": 0.00, "store": "Tracker", "url": "https://ca.camelcamelcamel.com"}, {"date": "YYYY-MM-DD", "price": 0.00, "store": "Store", "url": "https://store.example/product"}]'>
           <span class="badge">Best overall</span>
           <h3>Model</h3>
           <div class="price num"><a href="https://store.example/product" target="_blank" rel="noopener noreferrer">$0.00</a></div>
