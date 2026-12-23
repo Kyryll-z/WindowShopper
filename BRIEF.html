@@ -225,5 +225,16 @@
   </tbody>
 </table>
 
+<h3>Plan</h3>
+<table>
+  <thead><tr><th>Step</th><th>Builds</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>1. Setup</td><td><code>.claude/settings.json</code> allows the four <code>db</code> tools; <code>README.md</code> gives the push, daily check and notifier setup</td><td>Done</td></tr>
+    <tr><td>2. Card ids and prices</td><td>In <code>templates/page.html</code>: each Shortlist card's id and its dated 12-month prices; the shell rebuild gives an id to any card without one; a recheck adds prices</td><td>Open</td></tr>
+    <tr><td>3. Bell and row of cards</td><td>The Reports | Watching switch, the bell and details in a card, the row of cards, the <code>watch</code> collection, and how it looks without <code>db</code></td><td>Open</td></tr>
+    <tr><td>4. Watching</td><td>The Watching rows with details in place, the last alerts, the <code>checks</code> collection read by the page and written by <code>watch</code>, and "Couldn't check today"; removes this table</td><td>Open</td></tr>
+  </tbody>
+</table>
+
 </body>
 </html>
