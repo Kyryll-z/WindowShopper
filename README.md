@@ -27,7 +27,13 @@ Set these up after the first find, once `reports/page.html` has the page's claud
 
   If `(Get-Command claude).Source` ends in `.ps1`, use `-Execute powershell.exe -Argument '-NoProfile -Command claude --chrome -p "watch"'` instead.
 - Then run `claude --chrome -p "watch"` once by hand in this folder. It must finish without asking for any permission: `.claude/settings.json` allows every tool it uses, the page's four `db` tools included. If anything asks, the morning run would stop there. To test the task itself: `Start-ScheduledTask -TaskName "WindowShopper watch"`.
-- Notifier: in Claude Code run `/schedule` and make a cloud scheduled task with this repo, the prompt `notify <page URL>` (the URL from `reports/page.html`), running at 7:30, 10:30, 13:30, 16:30 and 19:30 your time (cron with your own time zone, so the times hold through clock changes, e.g. `CRON_TZ=America/Toronto 30 7,10,13,16,19 * * *`), and allowed tools exactly `mcp__claude-artifacts__db_list`, `mcp__claude-artifacts__db_get`, `mcp__claude-artifacts__db_query`, `mcp__claude-artifacts__db_write` and `PushNotification`. The URL lives only in that task and in `reports/page.html`; never commit it, as this repo is public.
+- Notifier: in Claude Code run `/schedule` and make a cloud scheduled task with this repo, no connectors, the prompt below with `<page URL>` replaced by the URL from `reports/page.html`, running at 7:30, 10:30, 13:30, 16:30 and 19:30 your time (cron with your own time zone, so the times hold through clock changes, e.g. `CRON_TZ=America/Toronto 30 7,10,13,16,19 * * *`), and allowed tools exactly `Read`, `mcp__claude-artifacts__db_list`, `mcp__claude-artifacts__db_get`, `mcp__claude-artifacts__db_query`, `mcp__claude-artifacts__db_write` and `PushNotification`. Allowed tools only pre-approve, so the prompt limits it to them:
+
+  ```text
+  notify <page URL>: first read the notify rules in the comment above the Watching view in templates/page.html and follow only them, using only Read, the four db tools and PushNotification; if checks is empty or holds no alert not yet pushed, send nothing.
+  ```
+
+  The URL lives only in that task and in `reports/page.html`; never commit it, as this repo is public.
 
 ## Builds
 
