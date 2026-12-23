@@ -32,7 +32,7 @@
 <body>
 
 <h1>WindowShopper</h1>
-<p class="lead">You name something you want to buy. It reads trusted reviews of the models that fit your needs, compares their Canadian prices and price history, and adds a report on what to buy and where to one private page that holds all your reports. Runs in Claude Code, from your computer or your phone. It never buys anything.</p>
+<p class="lead">You name something you want to buy. It reads trusted reviews of the models that fit your needs, compares their Canadian prices and price history, and adds a report on what to buy and where to one private page that holds all your reports. It also watches the prices of models you pick, checks them every morning, and tells you on your phone, through the Claude app, when one drops or nears your price target. Runs in Claude Code, from your computer or your phone. It never buys anything.</p>
 
 <h2>Sources of truth</h2>
 <table>
@@ -41,6 +41,7 @@
     <tr><td>Shape, look and wording of the page and of each report on it. Its comments hold the details; the session reads them before researching</td><td><code>templates/page.html</code></td></tr>
     <tr><td>Where reviews and prices come from</td><td>"Sources" below</td></tr>
     <tr><td>All reports</td><td><code>reports/page.html</code>, published as the private claude.ai page "WindowShopper reports"</td></tr>
+    <tr><td>What you watch, and what each morning's check found</td><td>The page's <code>db</code>, as in "Watching" below</td></tr>
   </tbody>
 </table>
 
@@ -49,7 +50,9 @@
   <thead><tr><th>Who</th><th>Does</th><th>Tools</th></tr></thead>
   <tbody>
     <tr><td>You</td><td>Say what you want and what matters to you, answer its questions, read the page</td><td></td></tr>
-    <tr><td>Session (Claude Code)</td><td>Shows the types of product and asks what decides the pick, researches, adds the report to the page, publishes it, sends you the link</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code> (publishes the page, reads its <code>db</code>), Claude in Chrome and, as its fallback, the Lupa MCP (both within &ldquo;Hands off your money&rdquo;), <code>Agent</code> (the Checker; during a build also the builder)</td></tr>
+    <tr><td>Session (Claude Code)</td><td>Shows the types of product and asks what decides the pick, researches, adds the report to the page, publishes it, sends you the link; runs the daily check</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code> (publishes the page), the page's <code>db</code> tools <code>mcp__claude-artifacts__db_list</code>, <code>db_get</code>, <code>db_query</code> and <code>db_write</code> (same prefix; reads the <code>db</code>, writes the daily check's results), Claude in Chrome and, as its fallback, the Lupa MCP (both within &ldquo;Hands off your money&rdquo;), <code>Agent</code> (the Checker; during a build also the builder)</td></tr>
+    <tr><td>Windows Task Scheduler</td><td>Starts the daily check every morning on your computer</td><td>The task <code>README.md</code> sets up</td></tr>
+    <tr><td>Notifier (cloud scheduled task)</td><td>Reads the alerts the daily check saved and pushes them to your phone</td><td>The same four <code>db</code> tools, <code>PushNotification</code>; nothing else</td></tr>
     <tr><td>Checker agent</td><td>As in "Rules for the repo": tests the brief, reviews build PRs</td><td>As in <code>.claude/agents/checker.md</code></td></tr>
   </tbody>
 </table>
@@ -87,7 +90,7 @@
   <li><b>Prices.</b> For each longlist model, current prices in CAD at the stores under "Sources", and price history where it can find it. A price counts only for the exact model, new, with the seller named. On any site, for reviews, prices or price history, it reads the page in your Chrome. If Chrome isn't reachable, the site blocks it or the page won't load after a wait and a retry, it opens the same page in Lupa, then <code>WebFetch</code>, then falls back to search results. When Claude in Chrome itself refuses a site, even with a message not to try another way, it goes to Lupa without stopping or asking: that is your standing choice. A price read on the store page by any of the three is verified. Any other price is tagged "Not verified", linked to where it came from, and never the only basis for the Answer.</li>
   <li><b>Shortlist.</b> Up to 4: best overall, best value, and up to two alternatives worth knowing; fewer when one model clearly wins. When no tested model fits your needs, budget and a Canadian store, the Answer says so first, and one alternative is the nearest tested model with its gap.</li>
   <li><b>Report.</b> Every find is a new report at the top of <code>reports/page.html</code>, even for an item already there; it never replaces an earlier one. Its contents row carries its date, item, top pick and kind (<code>data-kind</code>): a short name for the thing without your needs, such as "Christmas tree". Items you would choose between, such as two sorts of sit-stand desk, share a kind, and a find reuses a kind already on the page when one fits.</li>
-  <li><b>Publish.</b> The session publishes the page with <code>Artifact</code> and sends you the link. The first find makes <code>reports/page.html</code> from <code>templates/page.html</code>, and its first publish writes the page's claude.ai URL into <code>&lt;meta name="artifact-url"&gt;</code>; every later publish goes to that URL. When the template's shell (everything except the reports and contents rows) differs from the page's, the next find or recheck first rebuilds the page from the template, keeping every report, contents row and that URL, and giving a kind to any row without one. The page declares the <code>db</code> capability before the first publish of a script that uses it, and keeps it.</li>
+  <li><b>Publish.</b> The session publishes the page with <code>Artifact</code> and sends you the link. The first find makes <code>reports/page.html</code> from <code>templates/page.html</code>, and its first publish writes the page's claude.ai URL into <code>&lt;meta name="artifact-url"&gt;</code>; every later publish goes to that URL. When the template's shell (everything except the reports and contents rows) differs from the page's, the next find or recheck first rebuilds the page from the template, keeping every report, contents row and that URL, and giving a kind to any row without one and an id to any Shortlist card without one. The page declares the <code>db</code> capability before the first publish of a script that uses it, and keeps it.</li>
 </ol>
 
 <h2>Sources</h2>
@@ -102,13 +105,14 @@
 </table>
 
 <h2>The report</h2>
-<p>One page, readable on a phone: a search box, the contents list, then one open report. The newest report opens first; picking another in the list opens that one instead. Search looks through the whole text of every report and narrows the list to those that contain it.</p>
+<p>One page, readable on a phone: the Reports | Watching switch, the row of watched models, a search box, the contents list, then one open report. The newest report opens first; picking another in the list opens that one instead. Search looks through the whole text of every report and narrows the list to those that contain it.</p>
+<p>Each Shortlist card has an id, its report's id plus <code>-p</code> and its place (<code>2026-01-01-item-p1</code>), and carries the prices it found for that model over the last 12 months, each with its date and source, for the Watching chart. A recheck adds to them.</p>
 <p>Each report has these parts, in order, as cards of figures and short phrases, never a sentence where a number or a few words will do:</p>
 <ol>
   <li><b>Answer.</b> The top pick, why in a phrase, three figures (price and store, saving against the usual price, buy now or wait) and a Buy button.</li>
   <li><b>You asked for.</b> Your needs, and anything it assumed, including the owner-rating bar.</li>
   <li><b>Shortlist.</b> A card per pick, all with the same four specs: why it fits you, what testers praise and criticise, its owner rating (stars and count), owners' most repeated complaint, who it is not for.</li>
-  <li><b>Where to buy.</b> Per pick: store, seller, price, stock, link, time checked, with a line for a general store or Costco.ca that doesn't carry it; price history and whether to buy now or wait.</li>
+  <li><b>Where to buy.</b> Per pick: store, seller, price, stock, link, time checked, with a line for a general store or Costco.ca that doesn't carry it; price history over the last 12 months and whether to buy now or wait.</li>
   <li><b>Left out.</b> The rest of the longlist and popular models it rejected, one line each: price, why, owners' most repeated complaint.</li>
   <li><b>Sources.</b> Every review, store and tracker page it used, linked.</li>
 </ol>
@@ -128,6 +132,31 @@
   </tbody>
 </table>
 
+<h3>Watching</h3>
+<p>A Reports | Watching switch under the header changes what the page shows. Watching holds the models you are waiting on a price for. Every price chart covers the last 12 months: dated prices from the report and from each morning's check, drawn as a line.</p>
+<table>
+  <thead><tr><th>Part</th><th>Works like this</th></tr></thead>
+  <tbody>
+    <tr><td>Bell</td><td>On each Shortlist card. It opens that model's details in place, at the bottom of the card, with the price target filled in: the lowest price of the last 12 months, or today's when there is no other. "Watch at $X" starts watching. The bell is filled while the model is watched</td></tr>
+    <tr><td>Row of cards</td><td>Top of Reports, above search: one card per watched model, closest to its target first, swiping sideways. Each: a ring that fills as the latest price nears the target (full, with a check mark, at or under it), short name, latest price, "$X to go" or "At target". See All opens Watching. With nothing watched, one card says to tap a bell</td></tr>
+    <tr><td>Watching</td><td>Title and the time of the last check; one row per watched model, closest to its target first: short name, store of the latest best price and the target, the 12-month price line with the target dashed, latest price and how far above the target ("9% away", "At target"). Then the last alerts sent. A tap on a row opens its details in place under it, as its own raised card set apart from the rows around it; another tap folds it. Only one is open at a time</td></tr>
+    <tr><td>Details</td><td>The same in a card or a row: link to the store of the latest price, the chart with the target as a line and the prices under it shaded, a Price target with &minus; and + (steps of $0.50 under $100, $5 under $1,000, $25 above), the three alert switches, Open Report (opens the report and scrolls to it) and Stop Watching. Only the line's handle drags the target, so scrolling over the chart never changes it</td></tr>
+    <tr><td>Alerts</td><td>Each a switch per model, all on to start. Price drops: the best verified price is lower than the day before. Getting close: it comes within 20% above the target, then within 10%. At price target: it is at or under the target. Getting close and At price target fire once each time the price comes into their band from above</td></tr>
+    <tr><td>Remembered</td><td>One document per watched model in the page's <code>db</code>, collection <code>watch</code>, named by its card's id: report id, model, price target, switches, start date. Stop Watching deletes it. The daily check writes collection <code>checks</code>, same names: each day's prices per store, verified or not, with seller, link and time, and that day's alerts and whether they were pushed; it keeps 12 months. The page reads both when it opens, so nothing needs a publish. A change that fails to save is undone and a line says so</td></tr>
+    <tr><td>Without <code>db</code></td><td>Watching, the row of cards and the bells show that watching needs the page's database, and nothing else changes</td></tr>
+  </tbody>
+</table>
+
+<h2>The daily check</h2>
+<p>Windows Task Scheduler on your computer runs <code>claude --chrome -p "watch"</code> in this folder every morning at 7:00, or as soon as the computer is on if it was off then. Chrome must be open. It runs with nobody there to answer a prompt, so <code>.claude/settings.json</code> allows by name every tool it uses, the four <code>db</code> tools under "Who does what" included; <code>README.md</code> says to run <code>watch</code> once by hand to see that nothing asks, and gives the setup.</p>
+<ol>
+  <li><b>Read.</b> The <code>watch</code> collection from the page's <code>db</code>. With nothing watched it stops.</li>
+  <li><b>Prices.</b> For each watched model, today's price at the general stores, Costco.ca and every store in its report's Where to buy, by the same rules and the same Chrome, Lupa, <code>WebFetch</code> order as a find.</li>
+  <li><b>Save.</b> The day's results go into <code>checks</code>. A model with no verified price today shows "Couldn't check today" in Watching.</li>
+  <li><b>Alert.</b> Only verified prices count. Each alert the day brings is saved with that day's results in <code>checks</code>: model, what it hit, best price, store, target, not yet pushed. The daily check sends nothing itself.</li>
+  <li><b>Push.</b> The notifier, a cloud scheduled task in your Claude account, runs <code>notify &lt;page URL&gt;</code> at 7:30 and then every 3 hours until 19:30, so a check that ran late is still pushed. It reads <code>checks</code> from that page's <code>db</code>, and when there are alerts not yet pushed sends one push through the Claude app, such as "ESR Classic Hybrid hit $32: $31.49 at ESR (+1 more)", then marks them pushed. Nothing new: it sends nothing. It runs in the cloud with no Chrome and never checks prices.</li>
+</ol>
+
 <h2>Rules the reports hold to</h2>
 <table>
   <thead><tr><th>Rule</th><th>Holds when</th></tr></thead>
@@ -135,7 +164,7 @@
     <tr><td>Nothing invented</td><td>Every claim about a model links to where it came from; a price or history it couldn't get says so instead of guessing</td></tr>
     <tr><td>Owners read for every model</td><td>Every pick and Left out row has a linked Owners line from reviews it read; "couldn't read reviews" only after every fallback fails</td></tr>
     <tr><td>Prices are dated</td><td>Every price has its store link and the time it was checked</td></tr>
-    <tr><td>Private</td><td>The page is a private claude.ai page, seen only by you; never shared or public</td></tr>
+    <tr><td>Private</td><td>The page is a private claude.ai page, seen only by you; never shared or public. Pushes go only to your own Claude app and name only the model, price, store and target</td></tr>
     <tr><td>Hands off your money</td><td>In Chrome and Lupa it reads pages and clicks only to decline cookies, close pop-ups, open a product from store search results, or open owner reviews and their filters and pages. It never signs in, types, adds to a cart, buys or answers a bot check. Links are plain store links, no affiliate tags</td></tr>
   </tbody>
 </table>
@@ -147,6 +176,8 @@
     <tr><td><code>find: &lt;item&gt;</code>, with any needs</td><td>Runs the flow above</td></tr>
     <tr><td><code>recheck &lt;report&gt;</code></td><td>Refreshes that report's prices, price history and check time in place, publishes and sends the link. It never picks a deleted report unless you say so</td></tr>
     <tr><td>A change to the report just delivered</td><td>Runs again from the longlist with the changed needs and replaces that report in place. Any other request is a new find</td></tr>
+    <tr><td><code>watch</code></td><td>Runs the daily check. The schedule says it every morning; you can say it too</td></tr>
+    <tr><td><code>notify &lt;page URL&gt;</code></td><td>Pushes the alerts not yet pushed, as in "The daily check". The notifier's whole prompt, with the page's claude.ai URL, which lives only there and in <code>reports/page.html</code>, never in this public repo</td></tr>
     <tr><td><code>reports</code></td><td>Lists past reports, except deleted ones: date, item, top pick; and the link. If <code>db</code> can't be read, it lists all and says so</td></tr>
   </tbody>
 </table>
@@ -155,14 +186,14 @@
 <table>
   <thead><tr><th>Path</th><th>Holds</th></tr></thead>
   <tbody>
-    <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives the Chrome and Lupa setup below</td></tr>
-    <tr><td><code>templates/page.html</code></td><td>The page with one placeholder report, and the script that runs the contents list</td></tr>
+    <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives the Chrome, Lupa, push and daily check setup below</td></tr>
+    <tr><td><code>templates/page.html</code></td><td>The page with one placeholder report, and the script that runs the contents list and Watching</td></tr>
     <tr><td><code>reports/</code></td><td><code>page.html</code>, the local copy of the page. Not committed</td></tr>
     <tr><td><code>.gitignore</code></td><td><code>reports/</code>, <code>.claude/settings.local.json</code></td></tr>
     <tr><td><code>.claude/</code></td><td><code>settings.json</code> allowing exactly the Session tools above; <code>agents/checker.md</code></td></tr>
   </tbody>
 </table>
-<p>No code beyond that inline script. Needs Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it, plus the Lupa MCP server connected to Claude Code for sites Chrome can't read. <code>README.md</code> says all three.</p>
+<p>No code beyond that inline script. Needs Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it, plus the Lupa MCP server connected to Claude Code for sites Chrome can't read, the Claude app on your phone signed in to the same account with "Push when Claude decides" on in <code>/config</code>, the notifier (made once with Claude Code's <code>/schedule</code>: this repo, prompt <code>notify &lt;page URL&gt;</code> with the URL from <code>reports/page.html</code>, allowed tools as under "Who does what"), and the daily check's scheduled task, set up with PowerShell's <code>Register-ScheduledTask</code> (daily 7:00, start when available, working folder this repo). <code>README.md</code> says all of them.</p>
 
 <h2>Rules for the repo</h2>
 <table>
@@ -189,6 +220,7 @@
     <tr><td>Any device</td><td>After two finds, the one page shows the newest report on your phone, opens the other from the contents list and finds it by search, and nobody signed out can open it</td><td>Open</td></tr>
     <tr><td>Short list</td><td>On your phone and computer you group by dragging, combine two groups, take a report out, delete and restore one, and the other device shows the same after a reload and after the next find</td><td>Open</td></tr>
     <tr><td>Recheck</td><td>A recheck of a report at least a week old updates its prices and history</td><td>Open</td></tr>
+    <tr><td>Watch</td><td>You watch two models from your phone and change one's target; the computer shows the same after a reload. For a week the morning check runs on its own, and a price drop and a target reached each bring a push on your phone from the Claude app</td><td>Open</td></tr>
     <tr><td>Look</td><td>A real report looks right to you on your phone and computer, in light and dark, next to <a href="https://claude.ai/artifact/2bdAi5kiAn1Rmxjs6ES7BX">the original design</a> (private; agents can't open it)</td><td>Open</td></tr>
   </tbody>
 </table>
