@@ -1187,6 +1187,10 @@
   merge();
   const latest = m => m && m.prices.length ? m.prices[m.prices.length - 1] : null;
   const lowest = m => m && m.prices.length ? Math.min(...m.prices.map(p => p.price)) : 0;
+  // A price holds until it changes: the days it changed, and a step line through them to the last day.
+  const changes = m => m.prices.filter((p, i) => !i || p.price !== m.prices[i - 1].price);
+  const stepLine = (m, X, Y) => m.prices.length < 2 ? '' : changes(m).map((p, i) => i ? 'H' + X(p.date) + 'V' + Y(p.price) : 'M' + X(p.date) + ',' + Y(p.price)).join('')
+    + 'H' + X(m.prices[m.prices.length - 1].date);
 
   /* Saved: `server` is what db last confirmed, `pending` a change not yet confirmed (null = stop
      watching), shown before it is. `drafts` hold the target and switches of a model not watched. */
@@ -1323,12 +1327,12 @@
       const pad = (mx - mn) * 0.15;
       lo = Math.max(0, mn - pad); hi = mx + pad;
       // Shaded: between the line and the target, where prices were under it.
-      const pts = m.prices.map(p => X(p.date) + ',' + Y(p.price));
+      const d = stepLine(m, X, Y);
       series.replaceChildren();
-      if (pts.length > 1) series.append(
-        el('path', { class: 'under', 'clip-path': 'url(#' + cid + ')', d: 'M' + pts.join('L') + 'V0H' + X(m.prices[0].date) + 'Z' }),
-        el('polyline', { class: 'pl', points: pts.join(' ') }));
-      m.prices.forEach(p => series.append(el('circle', { class: 'pt', cx: X(p.date), cy: Y(p.price), r: 2.5 })));
+      if (d) series.append(
+        el('path', { class: 'under', 'clip-path': 'url(#' + cid + ')', d: d + 'V0H' + X(m.prices[0].date) + 'Z' }),
+        el('path', { class: 'pl', d }));
+      changes(m).forEach(p => series.append(el('circle', { class: 'pt', cx: X(p.date), cy: Y(p.price), r: 2.5 })));
     }
     function set(t) {
       if (!dragging && (t < lo || t > hi || !series.childNodes.length && m.prices.length)) scale(t);
@@ -1492,13 +1496,13 @@
     Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
     return e;
   };
-  function spark(m, target) {   // the 12-month line, target dashed
+  function spark(m, target) {   // the 12-month step line, target dashed
     const W = 120, H = 36, svg = svgEl('svg', { class: 'spark', viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
     const v = [...m.prices.map(p => p.price), target], lo = Math.min(...v), hi = Math.max(...v), x0 = Date.parse(since), span = Date.parse(today) - x0 || 1;
     const Y = p => (3 + (hi === lo ? 0.5 : (hi - p) / (hi - lo)) * (H - 6)).toFixed(1);
     svg.append(svgEl('line', { class: 'st', x1: 0, x2: W, y1: Y(target), y2: Y(target) }));
-    const pts = m.prices.map(p => ((Date.parse(p.date) - x0) / span * W).toFixed(1) + ',' + Y(p.price));
-    if (pts.length > 1) svg.append(svgEl('polyline', { class: 'sl', points: pts.join(' ') }));
+    const d = stepLine(m, p => ((Date.parse(p) - x0) / span * W).toFixed(1), Y);
+    if (d) svg.append(svgEl('path', { class: 'sl', d }));
     return svg;
   }
   // Checked today, and no verified price covers today.

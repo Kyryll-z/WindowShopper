@@ -15,7 +15,7 @@ Read BRIEF.html
 
 Set these up after the first find, once `reports/page.html` has the page's claude.ai URL in its `artifact-url` meta.
 
-- Phone: install the Claude app, sign in to the same claude.ai account, and allow its notifications. In Claude Code run `/config` and turn on "Push when Claude decides".
+- Phone: install the Claude app, sign in to the same claude.ai account, and allow its notifications. In Claude Code run `/config` and turn on "Push when Claude decides" (saved to your account, so it holds on every device).
 - Daily check: in PowerShell, in this folder, register the task that runs `watch` every morning at 7:00, or as soon as the computer is on if it was off then. It runs only while you are signed in to Windows, and Chrome must be open:
 
   ```powershell
@@ -27,7 +27,7 @@ Set these up after the first find, once `reports/page.html` has the page's claud
 
   If `(Get-Command claude).Source` ends in `.ps1`, use `-Execute powershell.exe -Argument '-NoProfile -Command claude --chrome -p "watch"'` instead.
 - Then run `claude --chrome -p "watch"` once by hand in this folder. It must finish without asking for any permission: `.claude/settings.json` allows every tool it uses, the page's four `db` tools included. If anything asks, the morning run would stop there. To test the task itself: `Start-ScheduledTask -TaskName "WindowShopper watch"`.
-- Notifier: in Claude Code run `/schedule` and make a cloud scheduled task with this repo, the prompt `notify <page URL>` (the URL from `reports/page.html`), running at 7:30, 10:30, 13:30, 16:30 and 19:30 your time (cron `30 7,10,13,16,19 * * *`), and allowed tools exactly `mcp__claude-artifacts__db_list`, `mcp__claude-artifacts__db_get`, `mcp__claude-artifacts__db_query`, `mcp__claude-artifacts__db_write` and `PushNotification`. The URL lives only in that task and in `reports/page.html`; never commit it, as this repo is public.
+- Notifier: in Claude Code run `/schedule` and make a cloud scheduled task with this repo, the prompt `notify <page URL>` (the URL from `reports/page.html`), running at 7:30, 10:30, 13:30, 16:30 and 19:30 your time (cron with your own time zone, so the times hold through clock changes, e.g. `CRON_TZ=America/Toronto 30 7,10,13,16,19 * * *`), and allowed tools exactly `mcp__claude-artifacts__db_list`, `mcp__claude-artifacts__db_get`, `mcp__claude-artifacts__db_query`, `mcp__claude-artifacts__db_write` and `PushNotification`. The URL lives only in that task and in `reports/page.html`; never commit it, as this repo is public.
 
 ## Builds
 
