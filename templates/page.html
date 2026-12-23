@@ -278,7 +278,7 @@
   .tgt { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
   .tgt > span:first-child { flex: 1; color: var(--muted); }
   .tgt b { min-width: 5.5em; text-align: center; font: 600 17px/1 var(--display); color: var(--fg); }
-  .tgt button, .wbtns button { min-height: 40px; border: 0; border-radius: 8px; background: var(--fill); color: var(--fg); font: 600 14px/1 var(--sans); cursor: pointer; }
+  .tgt button, .wbtns button, .wbtns a { min-height: 40px; border: 0; border-radius: 8px; background: var(--fill); color: var(--fg); font: 600 14px/1 var(--sans); cursor: pointer; }
   .tgt button { width: 44px; font-size: 20px; }
   .tgt button:disabled { opacity: 0.35; cursor: default; }
   .sws { margin: 12px 0 0; }
@@ -288,7 +288,9 @@
   .sws input:checked { background: var(--accent); }
   .sws input:checked::after { transform: translateX(16px); }
   .wbtns { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
-  .wbtns button { flex: 1; padding: 0 16px; }
+  .wbtns button, .wbtns a { flex: 1; padding: 0 16px; }
+  .wbtns a { display: grid; place-items: center; min-height: 40px; border-radius: 8px; background: var(--fill); color: var(--fg); font: 600 14px/1 var(--sans); }
+  .wbtns a:hover { text-decoration: none; }
   .wbtns .go { background: var(--accent); color: var(--on-accent); }
   .wbtns .go:disabled { opacity: 0.5; cursor: default; }
   .wbtns .stop { color: var(--warn); }
@@ -1297,8 +1299,10 @@
       i.addEventListener('change', () => edit(id, { [k]: i.checked }, 0));
       l.append(make('span', '', text), i); sws.append(l); boxes[k] = i;
     });
-    const btns = make('div', 'wbtns');
+    const btns = make('div', 'wbtns'), rep = make('a', '', 'Open Report');
     let go = null;
+    rep.href = '#' + m.report; rep.dataset.wkey = 'report:' + id;   // the contents list opens it; the browser scrolls to it
+    btns.append(rep);
     if (doc(id)) btns.append(button('stop', 'stop:' + id, 'Stop Watching', () => unwatch(id)));
     else btns.append(go = button('go', 'watch:' + id, '', () => watch(id)));
     w.append(at, ch.box, tgt, sws, btns);
