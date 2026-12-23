@@ -645,8 +645,8 @@
   <!--
     Watching view: leave it empty; the script draws it from the watch and checks collections.
     checks: written only by the daily check ("watch") and the notifier ("notify"), read by the page.
-    The page's db is the artifact in reports/page.html's artifact-url meta (its slug is the URL's
-    last part). One document per watched card id, the same name as in watch:
+    The page's db is the artifact in reports/page.html's artifact-url meta, or for notify the URL in
+    its prompt (its slug is the URL's last part). One document per watched card id, the same name as in watch:
       { model: <name>, checked: "<ISO time of the last run that checked it, with offset>",
         rows: [ { store, price: 0.00 (CAD), verified: bool, seller, url,
                   first: "YYYY-MM-DD", last: "YYYY-MM-DD" (local days it was seen),
@@ -680,7 +680,10 @@
       4. A second run the same day works the same way; alerts already saved today stay, and only a
          kind not yet saved today is added.
       5. A document in checks whose card is no longer watched is left alone.
-    notify <page URL>: list checks; collect every alert with pushed false. None: stop, send
+    notify <page URL>, the notify rules: the notifier runs in the cloud with no reports/ and no
+    Chrome; it uses only Read (this file), db_list, db_get, db_query, db_write and
+    PushNotification, never checks prices and changes no file. List checks in the db at the
+    prompt's URL; collect every alert with pushed false. Checks empty or none such: stop, send
     nothing. Else one push: the first alert's text, plus " (+N more)" for the rest. Then, per
     document, read it again, set pushed: true and pushedAt on those alerts, write it.
   -->
