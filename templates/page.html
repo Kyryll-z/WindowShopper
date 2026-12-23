@@ -269,15 +269,18 @@
   .chart .under { fill: var(--accent-soft); }
   .chart .tl { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
   .chart .hd { fill: var(--accent); stroke: var(--tile); stroke-width: 2; pointer-events: none; }
-  .chart .hit { fill: transparent; touch-action: none; cursor: ns-resize; }
+  .chart svg { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .chart .hit { fill: transparent; cursor: ns-resize; -webkit-tap-highlight-color: transparent; }
+  .chart .hd { transform-box: fill-box; transform-origin: center; transition: transform 0.12s; }
+  .chart.picked .hd { transform: scale(1.5); stroke: var(--accent-soft); stroke-width: 3; }
   .chart .hit:focus { outline: none; }
   .chart .hit:focus-visible + .hd { stroke: var(--fg); }
   .chart .tt { fill: var(--accent); font: 600 11px var(--sans); }
   .chart .ax { fill: var(--muted); font: 11px var(--sans); }
   .dragging-target, .dragging-target * { cursor: ns-resize !important; -webkit-user-select: none; user-select: none; }
   .tgt { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
-  .tgt > span:first-child { flex: 1; color: var(--muted); }
-  .tgt b { min-width: 5.5em; text-align: center; font: 600 17px/1 var(--display); color: var(--fg); }
+  .tgt > span:first-child { flex: 1; color: var(--muted); white-space: nowrap; }
+  .tgt b { min-width: 4.5em; text-align: center; font: 600 17px/1 var(--display); color: var(--fg); }
   .tgt button, .wbtns button, .wbtns a { min-height: 40px; border: 0; border-radius: 8px; background: var(--fill); color: var(--fg); font: 600 14px/1 var(--sans); cursor: pointer; }
   .tgt button { width: 44px; font-size: 20px; }
   .tgt button:disabled { opacity: 0.35; cursor: default; }
@@ -1248,22 +1251,40 @@
       hit.setAttribute('aria-valuenow', t); hit.setAttribute('aria-valuetext', money(t));
     }
     scale(now(m.id).target);
-    hit.addEventListener('pointerdown', e => {
-      if (e.button || dragging) return;
-      e.preventDefault();
-      try { hit.setPointerCapture(e.pointerId); } catch (err) {}
-      dragging = { id: e.pointerId, m };
+    /* A mouse or pen drags at once. A finger drags only after a 0.4 s hold, so a swipe that starts
+       on the handle still scrolls; the handle grows when it is picked up. */
+    let hold = null;
+    const pick = id => {
+      dragging = { id, m };
+      box.classList.add('picked');
       root.classList.add('dragging-target');
+      try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) {}
+    };
+    const drop = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+    hit.addEventListener('pointerdown', e => {
+      if (e.button || dragging || hold) return;
+      if (e.pointerType !== 'touch') {
+        e.preventDefault();
+        try { hit.setPointerCapture(e.pointerId); } catch (err) {}
+        return pick(e.pointerId);
+      }
+      hold = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { const id = hold.id; hold = null; pick(id); }, 400) };
     });
     hit.addEventListener('pointermove', e => {
+      if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) drop();
       if (!dragging || e.pointerId !== dragging.id) return;
       const r = svg.getBoundingClientRect(), y = (e.clientY - r.top) * H / r.height;
       const v = snap(Math.min(hi, Math.max(lo, hi - (y - T) / PH * (hi - lo))));
       if (v !== now(m.id).target) edit(m.id, { target: v }, null);
     });
+    // Once picked up, the page stays put while the finger moves.
+    hit.addEventListener('touchmove', e => { if (dragging) e.preventDefault(); }, { passive: false });
+    hit.addEventListener('contextmenu', e => { if (dragging || hold) e.preventDefault(); });
     const done = e => {
+      if (hold && e.pointerId === hold.id) drop();
       if (!dragging || e.pointerId !== dragging.id) return;
       dragging = null;
+      box.classList.remove('picked');
       root.classList.remove('dragging-target');
       if (doc(m.id)) flush(m.id, 0);
       set(now(m.id).target);
