@@ -17,6 +17,7 @@
       "mcp__claude-artifacts__db_query",
       "mcp__claude-artifacts__db_write",
       "Agent",
+      "CronCreate",
       "mcp__claude-in-chrome__tabs_context_mcp",
       "mcp__claude-in-chrome__tabs_create_mcp",
       "mcp__claude-in-chrome__navigate",
