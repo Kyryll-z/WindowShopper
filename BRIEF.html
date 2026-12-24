@@ -50,8 +50,8 @@
   <thead><tr><th>Who</th><th>Does</th><th>Tools</th></tr></thead>
   <tbody>
     <tr><td>You</td><td>Say what you want and what matters to you, answer its questions, read the page</td><td></td></tr>
-    <tr><td>Session (Claude Code)</td><td>Shows the types of product and asks what decides the pick, researches, adds the report to the page, publishes it, sends you the link; runs the daily check</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code> (publishes the page), the page's <code>db</code> tools <code>mcp__claude-artifacts__db_list</code>, <code>db_get</code>, <code>db_query</code> and <code>db_write</code> (same prefix; reads the <code>db</code>, writes the daily check's results), Claude in Chrome and, as its fallback, the Lupa MCP (both within &ldquo;Hands off your money&rdquo;), <code>Agent</code> (the Checker; during a build also the builder)</td></tr>
-    <tr><td>Windows Task Scheduler</td><td>Starts the daily check every morning on your computer</td><td>The task <code>README.md</code> sets up</td></tr>
+    <tr><td>Session (Claude Code)</td><td>Shows the types of product and asks what decides the pick, researches, adds the report to the page, publishes it, sends you the link; runs the daily check</td><td><code>Read</code>, <code>Glob</code>, <code>Grep</code>, <code>Write</code>, <code>Edit</code>, <code>WebSearch</code>, <code>WebFetch</code>, <code>Artifact</code> (publishes the page), the page's <code>db</code> tools <code>mcp__claude-artifacts__db_list</code>, <code>db_get</code>, <code>db_query</code> and <code>db_write</code> (same prefix; reads the <code>db</code>, writes the daily check's results), Claude in Chrome and, as its fallback, the Lupa MCP (both within &ldquo;Hands off your money&rdquo;), <code>Agent</code> (the Checker; during a build also the builder), <code>CronCreate</code> (schedules the daily check in the session)</td></tr>
+    <tr><td>Watcher session</td><td>A Claude Code session in your editor, kept open, started with <code>watch daily</code>; runs the daily check every morning</td><td>The Session tools above</td></tr>
     <tr><td>Notifier (cloud scheduled task)</td><td>Reads the alerts the daily check saved and pushes them to your phone</td><td><code>Read</code> (for the rules in <code>templates/page.html</code>), the same four <code>db</code> tools, <code>PushNotification</code>; nothing else. Its allowed tools only pre-approve these, so its prompt limits it to them</td></tr>
     <tr><td>Checker agent</td><td>As in "Rules for the repo": tests the brief, reviews build PRs</td><td>As in <code>.claude/agents/checker.md</code></td></tr>
   </tbody>
@@ -148,7 +148,7 @@
 </table>
 
 <h2>The daily check</h2>
-<p>Windows Task Scheduler on your computer runs <code>scripts/watch.ps1</code>, which runs <code>claude --chrome -p "watch"</code> in this folder and prints a timed line for each step in its window so it never looks stuck, every morning at 7:00, or as soon as the computer is on if it was off then. Chrome must be open. It runs with nobody there to answer a prompt, so <code>.claude/settings.json</code> allows by name every tool it uses, the four <code>db</code> tools under "Who does what" included, and sets <code>CLAUDE_CODE_ARTIFACT=1</code> in its <code>env</code>, since a run started this way leaves the page's <code>db</code> tools off without it; <code>README.md</code> says to run <code>watch</code> once by hand to see that nothing asks, and gives the setup.</p>
+<p>A Claude Code session in your editor runs the daily check every morning at about 7:00. You start it once with <code>watch daily</code> in a new session in this folder, in auto mode, and leave it and Chrome open. A schedule made this way lives only in that session: if the editor closes or restarts, or after 30 days, say <code>watch daily</code> again. It can start up to 30 minutes late, and only while the session is idle. It runs in the editor, not unattended from Windows, because the save of prices read from store pages needs an approval that an unattended <code>claude -p</code> run cannot get. <code>.claude/settings.json</code> allows by name every tool it uses and sets <code>CLAUDE_CODE_ARTIFACT=1</code> in its <code>env</code>, so a session started outside the editor also has the page's <code>db</code> tools.</p>
 <ol>
   <li><b>Read.</b> The <code>watch</code> collection from the page's <code>db</code>. With nothing watched it stops.</li>
   <li><b>Prices.</b> For each watched model, today's price at the general stores, Costco.ca and every store in its report's Where to buy, by the same rules and the same Chrome, Lupa, <code>WebFetch</code> order as a find.</li>
@@ -176,7 +176,8 @@
     <tr><td><code>find: &lt;item&gt;</code>, with any needs</td><td>Runs the flow above</td></tr>
     <tr><td><code>recheck &lt;report&gt;</code></td><td>Refreshes that report's prices, price history and check time in place, publishes and sends the link. It never picks a deleted report unless you say so</td></tr>
     <tr><td>A change to the report just delivered</td><td>Runs again from the longlist with the changed needs and replaces that report in place. Any other request is a new find</td></tr>
-    <tr><td><code>watch</code></td><td>Runs the daily check. The schedule says it every morning; you can say it too</td></tr>
+    <tr><td><code>watch</code></td><td>Runs the daily check. The watcher session says it every morning; you can say it too</td></tr>
+    <tr><td><code>watch daily</code></td><td>Schedules <code>watch</code> in this session every morning at about 7:00 with <code>CronCreate</code>, then says the next run time and that the schedule ends after 30 days or when the session closes. Said again, it replaces the schedule instead of adding a second one. Does not run a check now</td></tr>
     <tr><td><code>notify &lt;page URL&gt;</code></td><td>Pushes the alerts not yet pushed, as in "The daily check". The notifier's prompt is this one sentence: "notify &lt;page URL&gt;: first read the notify rules in the comment above the Watching view in <code>templates/page.html</code> and follow only them, using only <code>Read</code>, the four <code>db</code> tools and <code>PushNotification</code>; if <code>checks</code> is empty or holds no alert not yet pushed, send nothing." The page's claude.ai URL lives only there and in <code>reports/page.html</code>, never in this public repo</td></tr>
     <tr><td><code>reports</code></td><td>Lists past reports, except deleted ones: date, item, top pick; and the link. If <code>db</code> can't be read, it lists all and says so</td></tr>
   </tbody>
@@ -189,18 +190,17 @@
     <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives each setup step below</td></tr>
     <tr><td><code>templates/page.html</code></td><td>The page with one placeholder report, and the script that runs the contents list and Watching</td></tr>
     <tr><td><code>reports/</code></td><td><code>page.html</code>, the local copy of the page. Not committed</td></tr>
-    <tr><td><code>scripts/watch.ps1</code></td><td>Runs the daily check and prints its progress, one timed line per step</td></tr>
     <tr><td><code>.gitignore</code></td><td><code>reports/</code>, <code>.claude/settings.local.json</code></td></tr>
     <tr><td><code>.claude/</code></td><td><code>settings.json</code> allowing exactly the Session tools above and setting <code>CLAUDE_CODE_ARTIFACT=1</code>; <code>agents/checker.md</code></td></tr>
   </tbody>
 </table>
-<p>No code beyond that inline script and <code>scripts/watch.ps1</code>. Needs:</p>
+<p>No code beyond that inline script. Needs:</p>
 <ol>
   <li>Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it.</li>
   <li>The Lupa MCP server connected to Claude Code, for sites Chrome can't read.</li>
   <li>The Claude app on your phone, signed in to the same account, with its notifications allowed, and "Push when Claude decides" turned on in Claude Code's <code>/config</code> (saved to your account).</li>
   <li>The notifier, made once with Claude Code's <code>/schedule</code>: this repo, the prompt under "Tasks" with the URL from <code>reports/page.html</code>, allowed tools as under "Who does what", no connectors, its cron in your own time zone (<code>CRON_TZ=</code>) so the times hold through clock changes.</li>
-  <li>The daily check's scheduled task, set up with PowerShell's <code>Register-ScheduledTask</code>: daily 7:00, start when available, working folder this repo.</li>
+  <li>The watcher session: a new Claude Code session in your editor, in this folder, in auto mode, started with <code>watch daily</code> and left open with Chrome.</li>
 </ol>
 
 <h2>Rules for the repo</h2>

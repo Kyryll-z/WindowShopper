@@ -16,17 +16,8 @@ Read BRIEF.html
 Set these up after the first find, once `reports/page.html` has the page's claude.ai URL in its `artifact-url` meta.
 
 - Phone: install the Claude app, sign in to the same claude.ai account, and allow its notifications. In Claude Code run `/config` and turn on "Push when Claude decides" (saved to your account, so it holds on every device).
-- Daily check: in PowerShell, in this folder, register the task that runs `watch` every morning at 7:00, or as soon as the computer is on if it was off then. It runs only while you are signed in to Windows, and Chrome must be open:
-
-  ```powershell
-  $action   = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$((Get-Location).Path)\scripts\watch.ps1`"" -WorkingDirectory (Get-Location).Path
-  $trigger  = New-ScheduledTaskTrigger -Daily -At 7:00
-  $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable
-  Register-ScheduledTask -TaskName "WindowShopper watch" -Action $action -Trigger $trigger -Settings $settings
-  ```
-
-  `scripts/watch.ps1` runs `claude --chrome -p "watch"` and prints one timed line per step in its window (opening a store, reading the page, saving), then the run's summary, so a long check doesn't look stuck.
-- Then run `claude --chrome -p "watch"` once by hand in this folder. It must finish without asking for any permission: `.claude/settings.json` allows every tool it uses, the page's four `db` tools included, and sets `CLAUDE_CODE_ARTIFACT=1`, without which a run started by Task Scheduler has no `db` tools. If anything asks, the morning run would stop there. Run it from a plain PowerShell window, not an editor's terminal: an editor passes along settings that turn the `db` tools on and would hide a missing one. To test the task itself: `Start-ScheduledTask -TaskName "WindowShopper watch"`.
+- Daily check: in your editor, open a new Claude Code session in this folder, switch it to auto mode, and say `watch daily`. It schedules `watch` every morning at about 7:00 in that session and tells you the next run time. Leave that session and Chrome open. The schedule lives only in that session: if the editor closes or restarts, or after 30 days, say `watch daily` again. Use that session for nothing else, so its conversation stays short.
+  It runs there, not from Windows Task Scheduler, because saving prices read from store pages needs an approval an unattended `claude -p` run can't get. `.claude/settings.json` allows every tool it uses and sets `CLAUDE_CODE_ARTIFACT=1`, which a session started outside the editor needs for the page's `db` tools.
 - Notifier: in Claude Code run `/schedule` and make a cloud scheduled task with this repo, no connectors, the prompt below with `<page URL>` replaced by the URL from `reports/page.html`, running at 7:30, 10:30, 13:30, 16:30 and 19:30 your time (cron with your own time zone, so the times hold through clock changes, e.g. `CRON_TZ=America/Toronto 30 7,10,13,16,19 * * *`), and allowed tools exactly `Read`, `mcp__claude-artifacts__db_list`, `mcp__claude-artifacts__db_get`, `mcp__claude-artifacts__db_query`, `mcp__claude-artifacts__db_write` and `PushNotification`. Allowed tools only pre-approve, so the prompt limits it to them:
 
   ```text
