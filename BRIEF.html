@@ -148,7 +148,7 @@
 </table>
 
 <h2>The daily check</h2>
-<p>Windows Task Scheduler on your computer runs <code>claude --chrome -p "watch"</code> in this folder every morning at 7:00, or as soon as the computer is on if it was off then. Chrome must be open. It runs with nobody there to answer a prompt, so <code>.claude/settings.json</code> allows by name every tool it uses, the four <code>db</code> tools under "Who does what" included, and sets <code>CLAUDE_CODE_ARTIFACT=1</code> in its <code>env</code>, since a run started this way leaves the page's <code>db</code> tools off without it; <code>README.md</code> says to run <code>watch</code> once by hand to see that nothing asks, and gives the setup.</p>
+<p>Windows Task Scheduler on your computer runs <code>scripts/watch.ps1</code>, which runs <code>claude --chrome -p "watch"</code> in this folder and prints a timed line for each step in its window so it never looks stuck, every morning at 7:00, or as soon as the computer is on if it was off then. Chrome must be open. It runs with nobody there to answer a prompt, so <code>.claude/settings.json</code> allows by name every tool it uses, the four <code>db</code> tools under "Who does what" included, and sets <code>CLAUDE_CODE_ARTIFACT=1</code> in its <code>env</code>, since a run started this way leaves the page's <code>db</code> tools off without it; <code>README.md</code> says to run <code>watch</code> once by hand to see that nothing asks, and gives the setup.</p>
 <ol>
   <li><b>Read.</b> The <code>watch</code> collection from the page's <code>db</code>. With nothing watched it stops.</li>
   <li><b>Prices.</b> For each watched model, today's price at the general stores, Costco.ca and every store in its report's Where to buy, by the same rules and the same Chrome, Lupa, <code>WebFetch</code> order as a find.</li>
@@ -189,11 +189,12 @@
     <tr><td><code>BRIEF.html</code>, <code>CLAUDE.md</code>, <code>README.md</code></td><td>This spec; the other two say "Read <code>BRIEF.html</code>", and <code>README.md</code> also gives each setup step below</td></tr>
     <tr><td><code>templates/page.html</code></td><td>The page with one placeholder report, and the script that runs the contents list and Watching</td></tr>
     <tr><td><code>reports/</code></td><td><code>page.html</code>, the local copy of the page. Not committed</td></tr>
+    <tr><td><code>scripts/watch.ps1</code></td><td>Runs the daily check and prints its progress, one timed line per step</td></tr>
     <tr><td><code>.gitignore</code></td><td><code>reports/</code>, <code>.claude/settings.local.json</code></td></tr>
     <tr><td><code>.claude/</code></td><td><code>settings.json</code> allowing exactly the Session tools above and setting <code>CLAUDE_CODE_ARTIFACT=1</code>; <code>agents/checker.md</code></td></tr>
   </tbody>
 </table>
-<p>No code beyond that inline script. Needs:</p>
+<p>No code beyond that inline script and <code>scripts/watch.ps1</code>. Needs:</p>
 <ol>
   <li>Chrome with the Claude in Chrome extension, open on the computer the session runs on, and <code>/chrome</code> run once in Claude Code to connect it.</li>
   <li>The Lupa MCP server connected to Claude Code, for sites Chrome can't read.</li>
